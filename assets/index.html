@@ -344,18 +344,18 @@ body:not([data-view="home"]) #homeBar{display:none}
 #addCommentBtn{flex:1.4}
 #pageLabel{position:absolute;left:50%;transform:translateX(-50%);z-index:24;
  bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
- background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;pointer-events:none}
+ background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;pointer-events:none;white-space:nowrap}
 #readerView.chrome-hidden #pageLabel{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #pinHint{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:26;display:none;
- background:var(--red);color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;box-shadow:var(--shadow);
- max-width:92vw;text-align:center}
+ background:var(--red);color:#fff;font-weight:800;border-radius:16px;padding:9px 16px;box-shadow:var(--shadow);
+ max-width:92vw;width:max-content;text-align:center;font-size:15px;line-height:1.35}
 #pinHint.show{display:block}
 #overlay.hand{touch-action:none;cursor:default}
-.pageholder.turn-next{animation:turnNext .28s ease}
-.pageholder.turn-prev{animation:turnPrev .28s ease}
+.pageholder.turn-next,.cp-card.turn-next{animation:turnNext .28s ease}
+.pageholder.turn-prev,.cp-card.turn-prev{animation:turnPrev .28s ease}
 @keyframes turnNext{from{transform:translateX(46px);opacity:.35}to{transform:none;opacity:1}}
 @keyframes turnPrev{from{transform:translateX(-46px);opacity:.35}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.pageholder.turn-next,.pageholder.turn-prev{animation:none}.chrome{transition:none}}
+@media(prefers-reduced-motion:reduce){.pageholder.turn-next,.pageholder.turn-prev,.cp-card.turn-next,.cp-card.turn-prev{animation:none}.chrome{transition:none}}
 .empty{padding:34px 16px}
 .drop{max-width:560px;margin:14px auto;color:var(--ink)}
 /* details first page */
@@ -407,6 +407,54 @@ body:not([data-view="home"]) #homeBar{display:none}
  .chrome .hidemobile{display:none}
  .detailcard{padding:16px}
 }
+/* area comments + final all-comments page */
+#pageHolder,#overlay{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.areabox{position:absolute;z-index:4;border:2.5px solid #c81e1e;background:rgba(200,30,30,.16);
+ border-radius:7px;cursor:pointer;touch-action:none}
+.areabox:hover{background:rgba(200,30,30,.25)}
+.areabox:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.areabadge{position:absolute;left:-13px;top:-13px;width:27px;height:27px;border-radius:50%;
+ background:#c81e1e;color:#fff;border:2px solid #fff;font-weight:800;font-size:13px;
+ display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none;line-height:1}
+.areabox.pending{border-style:dashed;background:rgba(200,30,30,.22);pointer-events:none}
+#areaPreview{position:absolute;z-index:6;display:none;border:2.5px solid #c81e1e;
+ background:rgba(200,30,30,.22);border-radius:7px;pointer-events:none}
+#readerView.commenting .areabox{pointer-events:none}
+.pin.flash,.areabox.flash{animation:commentFlash 1.6s ease}
+@keyframes commentFlash{0%,55%{box-shadow:0 0 0 7px rgba(200,30,30,.55)}100%{box-shadow:0 0 0 0 rgba(200,30,30,0)}}
+@media(prefers-reduced-motion:reduce){.pin.flash,.areabox.flash{animation:none}}
+#pageLabel .pos{opacity:.55;font-weight:600}
+#pageLabel .pos.on{opacity:1;font-weight:800}
+.posline{color:var(--muted);font-size:13.5px;margin:-6px 0 14px}
+.posline .pos{opacity:.6}.posline .pos.on{opacity:1;font-weight:800;color:var(--ink)}
+.thumb.comments-thumb{display:grid;place-items:center;font-size:25px;background:var(--panel2);color:var(--ink)}
+#commentsPage{display:none;touch-action:pan-y;text-align:left}
+.cp-card,.cp-item{touch-action:pan-y}
+.cp-card{max-width:820px;margin:0 auto;background:#fff;color:#16211b;border-radius:6px;
+ box-shadow:0 8px 28px rgba(0,0,0,.35);padding:34px 32px 42px;min-height:min(72dvh,920px)}
+#viewerWrap.sepia .cp-card{background:#f8f0dc}
+#viewerWrap.night .cp-card{background:#1c2420;color:#edf3ef}
+.cp-card h2{font-size:29px;margin-bottom:4px}
+.cp-sub{color:#5c6b62;margin:0 0 10px;font-size:15px}
+#viewerWrap.night .cp-sub{color:#a7b8ad}
+.cp-item{display:flex;gap:13px;padding:15px 8px;border-bottom:1px solid #e1e8e2;cursor:pointer;border-radius:9px;align-items:flex-start}
+.cp-item:hover{background:#f4f8f5}
+#viewerWrap.night .cp-item{border-bottom-color:#2c3a31}
+#viewerWrap.night .cp-item:hover{background:#232e27}
+.cp-num{flex:none;width:30px;height:30px;border-radius:50%;background:#c81e1e;color:#fff;
+ font-weight:800;display:grid;place-items:center;font-size:14px;margin-top:2px}
+.cp-main{min-width:0;flex:1}
+.cp-meta{font-size:12.5px;font-weight:800;color:#5c6b62;letter-spacing:.02em}
+#viewerWrap.night .cp-meta{color:#a7b8ad}
+.cp-text{white-space:pre-wrap;word-break:break-word;font-size:17.5px;line-height:1.6;margin:2px 0 0}
+.cp-empty{text-align:center;color:#5c6b62;padding:54px 16px;font-size:18px}
+.cp-empty .big{display:block;font-size:46px;margin-bottom:10px}
+.cp-feedback{margin-top:24px}
+.cp-feedback h3{font-size:19px;margin-bottom:6px}
+.cp-feedback p{white-space:pre-wrap;word-break:break-word;font-size:17px;line-height:1.6;margin:0}
+.cp-hint{text-align:center;color:#5c6b62;font-size:13.5px;margin:28px 0 0}
+#viewerWrap.night .cp-hint,#viewerWrap.night .cp-empty{color:#a7b8ad}
+@media(max-width:560px){.cp-card{padding:24px 18px 34px}.cp-card h2{font-size:24px}}
 @media print{#homeBar,#homeView,#detailsView,.chrome,#pageLabel{display:none!important}
  #readerView{position:static;height:auto}#viewerWrap{position:static;overflow:visible;background:#fff;padding:0}}
 </style>
@@ -432,7 +480,7 @@ body:not([data-view="home"]) #homeBar{display:none}
     <button class="rbtn2" id="shareBtn" type="button" aria-label="Share corrected PDF">↗</button>
     <button class="rbtn2" id="moreBtn" type="button" aria-label="More">⋮</button>
   </div>
-  <div id="pinHint">📍 <span id="pinHintText">Tap the place on the page for the comment</span></div>
+  <div id="pinHint">▭ <span id="pinHintText">Drag over the area to comment — or tap for a pin</span></div>
   <div class="viewerwrap" id="viewerWrap">
     <div class="empty" id="emptyState">
       <h3 data-i18n="emptyTitle">No page yet</h3>
@@ -450,8 +498,12 @@ body:not([data-view="home"]) #homeBar{display:none}
       <canvas id="baseCanvas" class="pageimg"></canvas>
       <canvas id="overlay"></canvas>
       <div id="pins"></div>
+      <div id="areaPreview"><span class="areabadge">+</span></div>
     </div>
     <div id="continuous" aria-label="All pages, continuous scroll"></div>
+    <div id="commentsPage" aria-label="All comments">
+      <div class="cp-card" id="commentsCard"></div>
+    </div>
   </div>
   <div id="pageLabel">—</div>
   <div class="chrome" id="readerBottom">
@@ -467,6 +519,7 @@ body:not([data-view="home"]) #homeBar{display:none}
     <h2 id="detailsHeading">Student details</h2>
     <button class="btn primary" id="pagesBtn" type="button" style="min-height:50px"><span id="pagesBtnText">Pages</span> →</button>
   </div>
+  <p class="posline" id="detailsPos"></p>
   <div class="detailcard">
     <label class="f" for="fStudent" data-i18n="student">Student name</label>
     <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
@@ -741,7 +794,7 @@ var uid=function(){return Math.random().toString(36).slice(2,10)};
 /* ---------------- i18n ---------------- */
 var I18N={
 en:{appTitle:"Assignment Checker",appSub:"Handwritten Bible assignments · PDF marking",newAssignment:"Add assignment",
-exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignments",queueSub:"Saved on this tab — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this tab",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — tap the page, then write",allAnnotations:"Marks on pages (tap to jump)",
+exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignments",queueSub:"Saved on this tab — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this tab",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — drag over the area, then write",allAnnotations:"Marks on pages (tap to jump)",
 sessionNote:"Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.",backupDrafts:"Backup drafts (file)",restoreDrafts:"Restore backup",
 details:"Assignment details",student:"Student name",course:"Class / course",date:"Date",subject:"Subject",
 title:"Assignment title / question",assignLang:"Assignment language",status:"Status",translation:"Bible translation used",
@@ -767,7 +820,7 @@ aiIncludeLabel:"Include this review in the exported PDF",
 aiIncludeHint:"Off by default — the review stays internal and is left out of the student's copy unless you switch this on.",
 footer:"Corrected PDFs include your pen marks, numbered comment pins, rubric, feedback and reference-check notes. The AI-use review is excluded unless you explicitly include it."},
 ml:{appTitle:"അസൈൻമെന്റ് ചെക്കർ",appSub:"കൈയെഴുത്ത് ബൈബിൾ അസൈൻമെന്റുകൾ · PDF തിരുത്തൽ",newAssignment:"അസൈൻമെന്റ് ചേർക്കുക",
-exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റുകൾ",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — പേജിൽ തൊട്ട് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
+exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റുകൾ",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — ഭാഗത്ത് വിരൽ വലിച്ച് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
 sessionNote:"ഈ ടാബിൽ മാത്രം സ്വയം സൂക്ഷിക്കുന്നു (IndexedDB) — സെർവറിലേക്ക് ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല. Chrome സൈറ്റ് ഡാറ്റ മായ്ച്ചാൽ, മറ്റൊരു ബ്രൗസർ/ഉപകരണം ഉപയോഗിച്ചാൽ, അല്ലെങ്കിൽ private/incognito മോഡിൽ ഈ ഡ്രാഫ്റ്റുകൾ നഷ്ടപ്പെടാം. എക്സ്പോർട്ട്/പങ്കിട്ട തിരുത്തിയ PDF ആണ് സ്ഥിരം പകർപ്പ്.",backupDrafts:"ഡ്രാഫ്റ്റ് ബാക്കപ്പ് (ഫയൽ)",restoreDrafts:"ബാക്കപ്പ് തിരിച്ചെടുക്കുക",
 details:"അസൈൻമെന്റ് വിവരങ്ങൾ",student:"വിദ്യാർത്ഥിയുടെ പേര്",course:"ക്ലാസ് / കോഴ്സ്",date:"തീയതി",subject:"വിഷയം",
 title:"അസൈൻമെന്റ് തലക്കെട്ട് / ചോദ്യം",assignLang:"അസൈൻമെന്റ് ഭാഷ",status:"നില",translation:"ഉപയോഗിച്ച ബൈബിൾ പരിഭാഷ",
@@ -864,7 +917,7 @@ function newAssignment(){
 var assignments=[newAssignment()],currentId=assignments[0].id;
 var tool="hand",penColor="#c81e1e",zoom=1,qcLang="en";
 var view="home",chromeVisible=true;
-var pendingPin=null,editingComment=null;
+var pendingPin=null,editingComment=null,flashCommentId=null;
 var readMode="single",readTheme="normal",zoomLocked=false;
 var libFilter="all",libSearch="";
 var suppressScrollUntil=0;
@@ -1064,8 +1117,18 @@ function applySaved(data){
           x:Math.min(1,Math.max(0,+an.x||0)),y:Math.min(1,Math.max(0,+an.y||0))};
       });
       var comments=(Array.isArray(pg.comments)?pg.comments:[]).map(function(cm){
-        return{id:uid(),x:Math.min(1,Math.max(0,+cm.x||0)),
-          y:Math.min(1,Math.max(0,+cm.y||0)),text:String(cm.text||"")}});
+        var out={id:uid(),x:Math.min(1,Math.max(0,+cm.x||0)),
+          y:Math.min(1,Math.max(0,+cm.y||0)),text:String(cm.text||"")};
+        /* Area comments carry a normalized rect; old point-pin
+           drafts simply have none and migrate unchanged. */
+        if(cm.rect&&isFinite(+cm.rect.w)&&isFinite(+cm.rect.h)){
+          var rx=Math.min(1,Math.max(0,+cm.rect.x||0)),
+              ry=Math.min(1,Math.max(0,+cm.rect.y||0)),
+              rw=Math.min(1-rx,Math.max(0,+cm.rect.w)),
+              rh=Math.min(1-ry,Math.max(0,+cm.rect.h));
+          if(rw>0.004&&rh>0.004){out.rect={x:rx,y:ry,w:rw,h:rh};out.x=rx;out.y=ry}
+        }
+        return out});
       var page={id:uid(),img:img,w:num(pg.w,1240),h:num(pg.h,1754),
         name:String(pg.name||""),bookmark:!!pg.bookmark,
         annotations:annotations,comments:comments,undo:[],_storedSrc:src};
@@ -1074,7 +1137,8 @@ function applySaved(data){
       return page;
     });
     base.pageIdx=+a.pageIdx||0;
-    base.pageIdx=Math.max(0,Math.min(base.pageIdx||0,Math.max(0,base.pages.length-1)));
+    /* pageIdx may equal pages.length: the final All-comments page. */
+    base.pageIdx=Math.max(0,Math.min(base.pageIdx||0,base.pages.length));
     return base;
   });
   currentId=(data.currentId&&idMap[data.currentId])||assignments[0].id;
@@ -1115,6 +1179,17 @@ function loadLibrary(){
 
 function cur(){return assignments.filter(function(a){return a.id===currentId})[0]||assignments[0]}
 function curPage(){var a=cur();return a.pages[a.pageIdx]||null}
+function onCommentsPage(){var a=cur();return a.pages.length>0&&a.pageIdx>=a.pages.length}
+function commentKind(cm){return cm&&cm.rect?(uiLang==="ml"?"▭ ഏരിയ":"▭ area"):(uiLang==="ml"?"📍 പിൻ":"📍 pin")}
+function jumpToComment(id){
+  var found=allComments().filter(function(x){return x.c.id===id})[0];
+  if(!found)return;
+  readMode="single";tool="hand";flashCommentId=id;
+  cur().pageIdx=found.page;closeSheets();showView("reader");
+  renderToolbar();renderReaderBar();renderThumbs();renderPage();scheduleSave();
+  setTimeout(function(){flashCommentId=null;
+    document.querySelectorAll(".flash").forEach(function(el){el.classList.remove("flash")})},1750);
+}
 function allComments(){var out=[];cur().pages.forEach(function(p,pi){p.comments.forEach(function(c){out.push({c:c,page:pi})})});return out}
 var toastTimer=null;
 function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show");
@@ -1155,7 +1230,8 @@ function renderQueue(){
       '<span class="coverblank" aria-hidden="true">📄</span>';
     var pct=a.pages.length?Math.round((Math.min(a.pageIdx+1,a.pages.length))/a.pages.length*100):0;
     var resume=a.pages.length?
-      ((uiLang==="ml"?"▶ പേജ് ":"▶ Page ")+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length):
+      (a.pageIdx>=a.pages.length?(uiLang==="ml"?"▶ 💬 എല്ലാ അഭിപ്രായങ്ങളും":"▶ 💬 All comments"):
+      ((uiLang==="ml"?"▶ പേജ് ":"▶ Page ")+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length)):
       (uiLang==="ml"?"▶ വിവരങ്ങൾ ചേർക്കുക":"▶ Add details / pages");
     return '<button type="button" class="bookcard" data-q="'+esc(a.id)+'">'+
       '<span class="coverwrap">'+cover+'</span><span class="bookmeta"><b>'+esc(name)+
@@ -1320,9 +1396,10 @@ var TOOLS=[
  {id:"hand",en:"Read / swipe",ml:"വായിക്കുക / സ്വൈപ്പ്"},{id:"pen",en:"Red pen",ml:"ചുവന്ന പേന"},
  {id:"highlight",en:"Highlight",ml:"ഹൈലൈറ്റ്"},{id:"line",en:"Underline",ml:"അടിവര"},
  {id:"tick",en:"Tick ✓",ml:"ടിക്ക് ✓"},{id:"cross",en:"Cross ✗",ml:"ക്രോസ് ✗"},
- {id:"pin",en:"Comment pin",ml:"കമന്റ് പിൻ"},{id:"eraser",en:"Eraser",ml:"മായ്ക്കുക"}];
+ {id:"pin",en:"Comment area",ml:"കമന്റ് ഏരിയ"},{id:"eraser",en:"Eraser",ml:"മായ്ക്കുക"}];
 var COLORS=[["#c81e1e","Red"],["#1d4ed8","Blue"],["#15803d","Green"],["#111827","Black"]];
 function renderToolbar(){
+  var rv=$("readerView");if(rv)rv.classList.toggle("commenting",tool==="pin");
   var h=TOOLS.map(function(x){
     return '<button type="button" class="tool'+(tool===x.id?" on":"")+'" data-tool="'+x.id+'" title="'+esc(x.en)+'">'+
       ICONS[x.id]+'<span>'+esc(uiLang==="ml"?x.ml:x.en)+'</span></button>'}).join("");
@@ -1335,10 +1412,12 @@ function renderToolbar(){
      (uiLang==="ml"?"മുഴുവൻ മായ്ക്കുക":"Clear page")+'</span></button>';
   $("toolbar").innerHTML=h;
   $("toolbar").querySelectorAll("[data-tool]").forEach(function(b){b.onclick=function(){
-    tool=b.getAttribute("data-tool");renderToolbar();$("overlay").className=tool==="hand"?"hand":"";
-    closeSheets();showChrome(true);
+    tool=b.getAttribute("data-tool");
+    if(tool==="pin"&&onCommentsPage())cur().pageIdx=cur().pages.length-1;
+    renderToolbar();$("overlay").className=tool==="hand"?"hand":"";
+    closeSheets();showChrome(true);renderPage();
     $("pinHint").classList.toggle("show",tool==="pin");
-    if(tool==="pin")toast(uiLang==="ml"?"കമന്റ് വെക്കാൻ പേജിൽ തൊടുക":"Tap a place on the page to pin a comment");
+    if(tool==="pin")toast(uiLang==="ml"?"കമന്റ് ചെയ്യേണ്ട ഭാഗത്ത് വിരൽ വലിക്കുക":"Drag over the area to comment");
     scheduleSave();
   }});
   $("toolbar").querySelectorAll("[data-color]").forEach(function(b){b.onclick=function(){
@@ -1348,7 +1427,7 @@ function renderToolbar(){
     var p=curPage();if(!p||!p.annotations.length)return;pushUndo(p);p.annotations=[];drawAnnotations();scheduleSave()};
   var mb=$("markBtnText");
   if(mb){var curTool=TOOLS.filter(function(x){return x.id===tool})[0];
-    var short={pin:uiLang==="ml"?"പിൻ":"Pin",pen:uiLang==="ml"?"പേന":"Pen",
+    var short={pin:uiLang==="ml"?"ഏരിയ":"Area",pen:uiLang==="ml"?"പേന":"Pen",
       highlight:uiLang==="ml"?"ഹൈലൈറ്റ്":"Highlight",line:uiLang==="ml"?"അടിവര":"Underline",
       tick:"✓",cross:"✗",eraser:uiLang==="ml"?"മായ്ക്കുക":"Erase"};
     mb.textContent=tool==="hand"?(uiLang==="ml"?"അടയാളം":"Mark"):(short[tool]||curTool.en)}
@@ -1364,13 +1443,41 @@ function renderThumbs(){
       '<img src="'+thumbSrc(p)+'" alt="">'+(p.bookmark?'<span class="bm" title="Bookmarked">🔖</span>':"")+
       (p.comments.length?'<span class="dots">'+p.comments.length+'</span>':"")+
       '<span class="n">'+(i+1)+'</span></button>'}).join("");
+  if(a.pages.length){
+    var cb=document.createElement("button");cb.type="button";
+    cb.className="thumb comments-thumb"+(onCommentsPage()?" on":"");
+    cb.innerHTML="💬"+(allComments().length?'<span class="dots">'+allComments().length+"</span>":"")+
+      '<span class="n">'+(uiLang==="ml"?"എല്ലാം":"All")+"</span>";
+    cb.setAttribute("aria-label",uiLang==="ml"?"എല്ലാ അഭിപ്രായങ്ങളും":"All comments");
+    cb.onclick=function(){goToPage(a.pages.length)};
+    $("thumbs").appendChild(cb);
+  }
   $("thumbs").querySelectorAll("[data-page]").forEach(function(b){b.onclick=function(){
     goToPage(+b.getAttribute("data-page"))}});
-  $("pageLabel").textContent=a.pages.length?((a.pageIdx+1)+" / "+a.pages.length):"—";
-  $("prevPage").disabled=false;$("nextPage").disabled=a.pageIdx>=a.pages.length-1;
+  renderPageLabel();
+  $("prevPage").disabled=false;$("nextPage").disabled=!a.pages.length||a.pageIdx>=a.pages.length;
   $("zoomLabel").textContent=Math.round(zoom*100)+"%"+(zoomLocked?" 🔒":"");
   $("zoomIn").disabled=zoomLocked;$("zoomOut").disabled=zoomLocked;
   renderBookmarks();
+}
+function renderPageLabel(){
+  var a=cur(),ml=uiLang==="ml",el=$("pageLabel");
+  if(el){
+    if(!a.pages.length)el.textContent="—";
+    else{
+      var onC=onCommentsPage();
+      el.innerHTML='<span class="pos">'+(ml?"വിവരങ്ങൾ":"Details")+"</span> · "+
+        '<span class="pos'+(onC?"":" on")+'">'+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length+"</span> · "+
+        '<span class="pos'+(onC?" on":"")+'">💬 '+(ml?"അഭിപ്രായങ്ങൾ":"Comments")+"</span>";
+    }
+  }
+  var dp=$("detailsPos");
+  if(dp){
+    dp.innerHTML='<span class="pos on">'+(ml?"വിവരങ്ങൾ":"Details")+"</span> · "+
+      '<span class="pos">'+(a.pages.length?((ml?"പേജുകൾ 1–":"Pages 1–")+a.pages.length):
+        (ml?"പേജുകൾ ചേർക്കുക":"Add pages"))+"</span> · "+
+      '<span class="pos">💬 '+(ml?"അഭിപ്രായങ്ങൾ":"Comments")+"</span>";
+  }
 }
 function renderBookmarks(){
   var a=cur(),box=$("bookmarkList");if(!box)return;
@@ -1386,7 +1493,9 @@ function goToPage(i){
   if(i<0){showView("details");return}
   if(!a.pages.length)return;
   var old=a.pageIdx;
-  a.pageIdx=Math.max(0,Math.min(i,a.pages.length-1));
+  /* i may equal pages.length: swipe past the last page to All comments. */
+  a.pageIdx=Math.max(0,Math.min(i,a.pages.length));
+  if(onCommentsPage()&&readMode!=="single"){readMode="single";renderReaderBar()}
   renderThumbs();
   if(readMode==="scroll"){
     var el=$("continuous").children[a.pageIdx];
@@ -1396,7 +1505,7 @@ function goToPage(i){
   }else{
     renderPage();
     if(a.pageIdx!==old){
-      var holder=$("pageHolder");
+      var holder=onCommentsPage()?$("commentsCard"):$("pageHolder");
       holder.classList.remove("turn-next","turn-prev");
       void holder.offsetWidth;
       holder.classList.add(a.pageIdx>old?"turn-next":"turn-prev");
@@ -1449,6 +1558,16 @@ function renderContinuous(){
     holder.appendChild(c);
     pg.comments.forEach(function(cm){
       var idx=numbered.findIndex(function(x){return x.c.id===cm.id});
+      if(cm.rect){
+        var box=document.createElement("div");box.className="areabox";
+        box.style.left=(cm.rect.x*100)+"%";box.style.top=(cm.rect.y*100)+"%";
+        box.style.width=(cm.rect.w*100)+"%";box.style.height=(cm.rect.h*100)+"%";
+        box.innerHTML='<span class="areabadge">'+(idx+1)+"</span>";
+        box.title=cm.text;box.setAttribute("aria-label","Comment "+(idx+1)+": "+cm.text);
+        box.onclick=function(ev){ev.stopPropagation();a.pageIdx=i;readMode="single";
+          renderReaderBar();renderThumbs();renderPage();openComposer(cm)};
+        holder.appendChild(box);return;
+      }
       var b=document.createElement("button");b.type="button";b.className="pin";
       b.textContent=idx+1;b.style.left=(cm.x*100)+"%";b.style.top=(cm.y*100)+"%";
       b.title=cm.text;b.setAttribute("aria-label","Comment "+(idx+1)+": "+cm.text);
@@ -1467,10 +1586,12 @@ function renderContinuous(){
   });
 }
 function renderPage(){
-  var p=curPage(),holder=$("pageHolder");
-  $("emptyState").style.display=p?"none":"block";
+  var p=curPage(),holder=$("pageHolder"),onC=onCommentsPage();
+  $("emptyState").style.display=(p||onC)?"none":"block";
   var scrollMode=readMode==="scroll"&&!!p;
   holder.style.display=p&&!scrollMode?"inline-block":"none";
+  $("commentsPage").style.display=onC?"block":"none";
+  if(onC)renderCommentsPage();
   $("continuous").classList.toggle("on",scrollMode);
   $("toolbar").style.display="grid";
   renderThumbs();renderReaderBar();
@@ -1495,6 +1616,42 @@ function renderPage(){
   bx.fillStyle="#fff";bx.fillRect(0,0,$("baseCanvas").width,$("baseCanvas").height);
   bx.drawImage(p.img,0,0,$("baseCanvas").width,$("baseCanvas").height);
   drawAnnotations();renderPins();
+}
+function renderCommentsPage(){
+  var a=cur(),ml=uiLang==="ml",list=allComments(),t=displayTotals();
+  var sub=[a.student,a.title,a.subject].filter(Boolean).join(" · ");
+  var marks=((hasSimpleMarks(a)||rubricHasMarks(a))&&(t.got!=="—"||t.max!=="—"))?
+    ((ml?"മാർക്ക് ":"Marks ")+t.got+" / "+t.max+(t.max!=="—"?" ("+t.pct+"%)":"")):"";
+  var h="<h2>💬 "+(ml?"എല്ലാ അഭിപ്രായങ്ങളും":"All comments")+"</h2>";
+  if(sub||marks)h+='<p class="cp-sub">'+esc([sub,marks].filter(Boolean).join("  ·  "))+"</p>";
+  if(!list.length){
+    h+='<div class="cp-empty"><span class="big" aria-hidden="true">💬</span>'+
+      (ml?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല":"No comments yet")+"<br>"+
+      '<span style="font-size:15px">'+(ml?
+        "ഒരു പേജിൽ അഭിപ്രായം തൊട്ട്, കമന്റ് ചെയ്യേണ്ട ഭാഗത്ത് വിരൽ വലിക്കുക.":
+        "On a page, tap Comment and drag over the area to comment on.")+"</span></div>";
+  }else{
+    h+=list.map(function(x,i){
+      return '<div class="cp-item" data-jump-comment="'+esc(x.c.id)+'" role="button" tabindex="0" '+
+        'aria-label="'+esc((ml?"അഭിപ്രായം ":"Comment ")+(i+1)+": "+x.c.text)+'">'+
+        '<span class="cp-num">'+(i+1)+'</span><span class="cp-main">'+
+        '<span class="cp-meta">'+(ml?"പേജ് ":"Page ")+(x.page+1)+" · "+commentKind(x.c)+"</span>"+
+        '<p class="cp-text'+(ml?" ml":"")+'">'+esc(x.c.text)+"</p></span></div>";
+    }).join("");
+  }
+  if(a.feedback&&a.feedback.trim()){
+    h+='<div class="cp-feedback"><h3>'+(ml?"പൊതു അഭിപ്രായം":"Overall feedback")+"</h3>"+
+      '<p class="'+(ml?"ml":"")+'">'+esc(a.feedback.trim())+"</p></div>";
+  }
+  h+='<p class="cp-hint">'+(list.length?
+    (ml?"ഒരു അഭിപ്രായം തൊട്ടാൽ അതിന്റെ പേജിലേക്ക് പോകും · തിരികെ പോകാൻ വലത്തോട്ട് സ്വൈപ്പ് ചെയ്യുക":
+        "Tap a comment to jump to its page · swipe right to go back"):
+    (ml?"തിരികെ പോകാൻ വലത്തോട്ട് സ്വൈപ്പ് ചെയ്യുക":"Swipe right to go back"))+"</p>";
+  $("commentsCard").innerHTML=h;
+  $("commentsCard").querySelectorAll("[data-jump-comment]").forEach(function(el){
+    el.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();jumpToComment(el.getAttribute("data-jump-comment"))}});
+  });
 }
 function drawAnnotationsOn(ctx,W,H,annotations){
   annotations.forEach(function(an){
@@ -1533,15 +1690,36 @@ function renderPins(){
   var numbered=allComments();
   p.comments.forEach(function(c){
     var idx=numbered.findIndex(function(x){return x.c.id===c.id});
-    var b=document.createElement("button");b.type="button";b.className="pin";b.textContent=idx+1;
+    if(c.rect){
+      var ab=document.createElement("div");
+      ab.className="areabox"+(c.id===flashCommentId?" flash":"");
+      ab.setAttribute("data-comment-id",c.id);
+      ab.setAttribute("role","button");ab.setAttribute("tabindex","0");
+      ab.style.left=(c.rect.x*100)+"%";ab.style.top=(c.rect.y*100)+"%";
+      ab.style.width=(c.rect.w*100)+"%";ab.style.height=(c.rect.h*100)+"%";
+      ab.innerHTML='<span class="areabadge">'+(idx+1)+"</span>";
+      ab.title=c.text;ab.setAttribute("aria-label","Comment "+(idx+1)+": "+c.text);
+      ab.addEventListener("keydown",function(ev){
+        if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();openComposer(c)}});
+      box.appendChild(ab);return;
+    }
+    var b=document.createElement("button");b.type="button";
+    b.className="pin"+(c.id===flashCommentId?" flash":"");b.textContent=idx+1;
     b.style.left=(c.x*100)+"%";b.style.top=(c.y*100)+"%";
     b.title=c.text;b.setAttribute("aria-label","Comment "+(idx+1)+": "+c.text);
     b.onclick=function(ev){ev.stopPropagation();openComposer(c)};
     box.appendChild(b);
   });
   if(pendingPin&&pendingPin.pageId===p.id){
-    var d=document.createElement("div");d.className="pin";d.textContent="+";
-    d.style.left=(pendingPin.x*100)+"%";d.style.top=(pendingPin.y*100)+"%";box.appendChild(d);
+    if(pendingPin.rect){
+      var pd=document.createElement("div");pd.className="areabox pending";
+      pd.style.left=(pendingPin.rect.x*100)+"%";pd.style.top=(pendingPin.rect.y*100)+"%";
+      pd.style.width=(pendingPin.rect.w*100)+"%";pd.style.height=(pendingPin.rect.h*100)+"%";
+      pd.innerHTML='<span class="areabadge">+</span>';box.appendChild(pd);
+    }else{
+      var d=document.createElement("div");d.className="pin";d.textContent="+";
+      d.style.left=(pendingPin.x*100)+"%";d.style.top=(pendingPin.y*100)+"%";box.appendChild(d);
+    }
   }
 }
 
@@ -1561,14 +1739,42 @@ function eraseAt(p,pt){
   });
   return p.annotations.length!==before;
 }
+function rectFromPoints(a,b){
+  return{x:Math.min(a[0],b[0]),y:Math.min(a[1],b[1]),
+    w:Math.abs(b[0]-a[0]),h:Math.abs(b[1]-a[1])};
+}
+function showAreaPreview(rect){
+  var el=$("areaPreview");if(!el)return;
+  el.style.display="block";
+  el.style.left=(rect.x*100)+"%";el.style.top=(rect.y*100)+"%";
+  el.style.width=(rect.w*100)+"%";el.style.height=(rect.h*100)+"%";
+}
+function hideAreaPreview(){var el=$("areaPreview");if(el)el.style.display="none"}
+function finishAreaDrag(drag){
+  hideAreaPreview();
+  var p=curPage();if(!p)return;
+  var rect=rectFromPoints(drag.start,drag.current);
+  var r=$("overlay").getBoundingClientRect();
+  /* A real drag selects an area; a tap / tiny movement falls
+     back to the existing point pin. */
+  if(drag.moved&&rect.w*r.width>=26&&rect.h*r.height>=18){
+    pendingPin={pageId:p.id,x:rect.x,y:rect.y,rect:rect};
+  }else{
+    pendingPin={pageId:p.id,x:drag.start[0],y:drag.start[1]};
+  }
+  editingComment=null;renderPins();openComposer(null);
+}
 function bindDrawing(){
   var ov=$("overlay");
   ov.addEventListener("pointerdown",function(ev){
     var p=curPage();if(!p||tool==="hand")return;
     ev.preventDefault();ov.setPointerCapture(ev.pointerId);
     var pt=relPos(ev);
-    if(tool==="pin"){pendingPin={pageId:p.id,x:pt[0],y:pt[1]};editingComment=null;
-      openComposer(null);renderPins();return}
+    if(tool==="pin"){
+      drawing={tool:"pin",start:pt,current:pt,moved:false,
+        clientX:ev.clientX,clientY:ev.clientY};
+      showAreaPreview(rectFromPoints(pt,pt));return;
+    }
     pushUndo(p);
     if(tool==="tick"||tool==="cross"){
       p.annotations.push({type:"stamp",kind:tool,x:pt[0],y:pt[1],color:tool==="tick"?"#15803d":penColor});
@@ -1582,6 +1788,11 @@ function bindDrawing(){
   });
   ov.addEventListener("pointermove",function(ev){
     if(!drawing)return;var p=curPage(),pt=relPos(ev);
+    if(drawing.tool==="pin"){
+      drawing.current=pt;
+      if(Math.hypot(ev.clientX-drawing.clientX,ev.clientY-drawing.clientY)>14)drawing.moved=true;
+      showAreaPreview(rectFromPoints(drawing.start,pt));return;
+    }
     if(drawing.tool==="eraser"){if(eraseAt(p,pt))drawAnnotations();return}
     if(drawing.tool==="line")drawing.preview.p2=pt;
     else drawing.preview.points.push(pt);
@@ -1589,6 +1800,7 @@ function bindDrawing(){
   });
   function finish(){
     if(!drawing)return;var p=curPage();
+    if(drawing.tool==="pin"){var drag=drawing;drawing=null;finishAreaDrag(drag);return}
     if(drawing.preview&&p){
       if(drawing.tool!=="line"||Math.hypot(drawing.preview.p2[0]-drawing.preview.p1[0],
           drawing.preview.p2[1]-drawing.preview.p1[1])>0.005)
@@ -1596,7 +1808,11 @@ function bindDrawing(){
     }
     drawing=null;drawAnnotations();
   }
-  ov.addEventListener("pointerup",finish);ov.addEventListener("pointercancel",finish);
+  ov.addEventListener("pointerup",finish);
+  ov.addEventListener("pointercancel",function(){
+    if(drawing&&drawing.tool==="pin"){drawing=null;hideAreaPreview();return}
+    finish();
+  });
 }
 function rotatePage(){
   var p=curPage();if(!p)return;
@@ -1613,7 +1829,12 @@ function rotatePage(){
       else if(an.type==="line"){an.p1=rot(an.p1);an.p2=rot(an.p2)}
       else{var q=rot([an.x,an.y]);an.x=q[0];an.y=q[1]}
     });
-    p.comments.forEach(function(cm){var q=rot([cm.x,cm.y]);cm.x=q[0];cm.y=q[1]});
+    p.comments.forEach(function(cm){
+      if(cm.rect){
+        cm.rect={x:1-(cm.rect.y+cm.rect.h),y:cm.rect.x,w:cm.rect.h,h:cm.rect.w};
+        cm.x=cm.rect.x;cm.y=cm.rect.y;
+      }else{var q=rot([cm.x,cm.y]);cm.x=q[0];cm.y=q[1]}
+    });
     p.undo=[];renderThumbs();renderPage();
   };
   img.src=c.toDataURL("image/jpeg",0.92);
@@ -1657,8 +1878,10 @@ function openComposer(existing){
   $("pinHint").classList.remove("show");
   var a=cur();
   var pageNo=existing?a.pages.findIndex(function(p){return p.comments.indexOf(existing)>=0})+1:a.pageIdx+1;
+  var kindCm=existing||pendingPin;
   $("composerMeta").textContent=(existing?(uiLang==="ml"?"അഭിപ്രായം തിരുത്തുക":"Edit comment"):
-    (uiLang==="ml"?"പുതിയ അഭിപ്രായം":"New comment"))+" · "+(uiLang==="ml"?"പേജ് ":"Page ")+pageNo;
+    (uiLang==="ml"?"പുതിയ അഭിപ്രായം":"New comment"))+" · "+(uiLang==="ml"?"പേജ് ":"Page ")+pageNo+
+    (kindCm?" · "+commentKind(kindCm):"");
   $("commentText").value=existing?existing.text:(pendingVerseInsert||"");
   if(!existing&&pendingVerseInsert){
     pendingVerseInsert="";
@@ -1677,15 +1900,13 @@ function renderComments(){
     return '<div class="commentitem"><button type="button" data-c="'+esc(x.c.id)+
       '" style="border:0;background:none;padding:0;font:inherit;text-align:left;min-height:0">'+
       '<span class="meta"><span class="num">'+(i+1)+'</span>'+
-      (uiLang==="ml"?"പേജ് ":"Page ")+(x.page+1)+' · '+
-      (uiLang==="ml"?"തിരുത്താൻ തൊടുക":"tap to edit")+'</span></button>'+
+      (uiLang==="ml"?"പേജ് ":"Page ")+(x.page+1)+' · '+commentKind(x.c)+' · '+
+      (uiLang==="ml"?"പേജിലേക്ക് പോകാൻ തൊടുക":"tap to jump to page")+'</span></button>'+
       '<p>'+linkifyRefs(x.c.text)+'</p></div>'}).join(""):
-    '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല. പിൻ ടൂൾ ഉപയോഗിച്ച് പേജിൽ തൊടുക.":
-      "No comments yet. Tap Comment, then tap a place on the page — or long-press the page.")+'</p>';
+    '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല. അഭിപ്രായം തൊട്ട് പേജിലെ ഭാഗത്ത് വിരൽ വലിക്കുക — അല്ലെങ്കിൽ പേജിൽ ദീർഘമായി അമർത്തി വലിക്കുക.":
+      "No comments yet. Tap Comment and drag over an area of the page — or long-press the page and drag.")+'</p>';
   $("commentList").querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){
-    var found=allComments().filter(function(x){return x.c.id===b.getAttribute("data-c")})[0];
-    if(found){readMode="single";cur().pageIdx=found.page;closeSheets();showView("reader");
-      renderReaderBar();renderThumbs();renderPage();openComposer(found.c)}
+    jumpToComment(b.getAttribute("data-c"));
   }});
   /* Grouped pen-mark list: tap to jump to that page. */
   var annHtml=[];
@@ -1717,6 +1938,7 @@ function renderComments(){
   $("commentList").querySelectorAll("[data-verse-ref]").forEach(function(b){
     b.onclick=function(ev){ev.stopPropagation();showVerses(b.getAttribute("data-verse-ref"))}});
   renderPins();
+  if(onCommentsPage())renderCommentsPage();
 }
 function bindComments(){
   $("qcEn").onclick=function(){setWriteLang("en")};
@@ -1733,20 +1955,26 @@ function bindComments(){
     if(editingComment)editingComment.text=text;
     else if(pendingPin){
       var p=cur().pages.filter(function(x){return x.id===pendingPin.pageId})[0];
-      if(p)p.comments.push({id:uid(),x:pendingPin.x,y:pendingPin.y,text:text});
+      if(p){
+        var cm={id:uid(),x:pendingPin.x,y:pendingPin.y,text:text};
+        if(pendingPin.rect)cm.rect={x:pendingPin.rect.x,y:pendingPin.rect.y,
+          w:pendingPin.rect.w,h:pendingPin.rect.h};
+        p.comments.push(cm);
+      }
       pendingPin=null;
     }
     editingComment=null;tool="hand";renderToolbar();
-    closeSheets();renderComments();renderThumbs();scheduleSave();setTimeout(saveNow,450);
+    closeSheets();renderComments();renderThumbs();renderPage();scheduleSave();saveNow();
     toast(uiLang==="ml"?"അഭിപ്രായം സൂക്ഷിച്ചു ✓":"Comment saved ✓");
   };
   $("cancelComment").onclick=function(){pendingPin=null;editingComment=null;tool="hand";
-    renderToolbar();closeSheets();renderPins()};
+    hideAreaPreview();renderToolbar();closeSheets();renderPins()};
   $("deleteComment").onclick=function(){
     if(editingComment)cur().pages.forEach(function(p){
       p.comments=p.comments.filter(function(c){return c!==editingComment})});
     editingComment=null;tool="hand";renderToolbar();closeSheets();
-    renderComments();renderThumbs();scheduleSave();
+    renderComments();renderThumbs();renderPage();scheduleSave();saveNow();
+    toast(uiLang==="ml"?"അഭിപ്രായം നീക്കി":"Comment deleted");
   };
 }
 
@@ -2472,7 +2700,7 @@ function summaryText(includeAI){
     lines.push("• "+(q.label||"Q")+": "+(q.got===""?"—":q.got)+" / "+(q.max||"—"))})}
   var comments=allComments();
   if(comments.length){lines.push("");lines.push(uiLang==="ml"?"അഭിപ്രായങ്ങൾ:":"Comments:");
-    comments.forEach(function(x,i){lines.push((i+1)+". ("+(uiLang==="ml"?"പേജ് ":"p.")+(x.page+1)+") "+x.c.text)})}
+    comments.forEach(function(x,i){lines.push((i+1)+". ("+(uiLang==="ml"?"പേജ് ":"p.")+(x.page+1)+" "+commentKind(x.c)+") "+x.c.text)})}
   if(a.references.length){lines.push("");lines.push(uiLang==="ml"?"റഫറൻസ് പരിശോധന:":"Reference checks:");
     a.references.forEach(function(r){var iss=refIssues(r);
       lines.push("• "+(r.ref||"—")+": "+(iss.length?iss.join("; "):(uiLang==="ml"?"ശരിയാണ് ✓":"OK ✓"))+
@@ -2555,13 +2783,8 @@ function summaryCanvases(){
     rule();text(a.lang==="ml"?"പൊതു അഭിപ്രായം":"Overall feedback",36,"700","#16211b",10);
     text(a.feedback.trim(),32,"400",null,6);
   }
-  var comments=allComments();
-  if(comments.length){
-    rule();text(a.lang==="ml"?"പേജുകളിലെ അഭിപ്രായങ്ങൾ":"Comments on the pages",36,"700","#16211b",12);
-    comments.forEach(function(x,i){
-      text((i+1)+".  ("+(a.lang==="ml"?"പേജ് ":"page ")+(x.page+1)+")  "+x.c.text,31,"400",null,8);
-    });
-  }
+  /* Comments are listed on the final All-comments page(s),
+     after the annotated assignment pages. */
   if(a.references.length){
     rule();text(a.lang==="ml"?"റഫറൻസ് പരിശോധന":"Reference checks",36,"700","#16211b",12);
     a.references.forEach(function(r){
@@ -2596,6 +2819,22 @@ function annotatedPageCanvas(p,pageIndex){
   p.comments.forEach(function(cm){
     var idx=numbered.findIndex(function(x){return x.c.id===cm.id});
     var x=cm.x*c.width,y=cm.y*c.height,r=Math.max(20,c.width*0.022);
+    if(cm.rect){
+      ctx.save();
+      var rx=cm.rect.x*c.width,ry=cm.rect.y*c.height,
+          rw=cm.rect.w*c.width,rh=cm.rect.h*c.height;
+      ctx.fillStyle="rgba(200,30,30,.14)";ctx.strokeStyle="#c81e1e";
+      ctx.lineWidth=Math.max(3,c.width*0.004);
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(rx,ry,rw,rh,10);else ctx.rect(rx,ry,rw,rh);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle="#c81e1e";ctx.strokeStyle="#fff";ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(rx,ry,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle="#fff";ctx.font="800 "+Math.round(r*1.05)+'px "Libre Franklin",sans-serif';
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(String(idx+1),rx,ry+1);
+      ctx.restore();return;
+    }
     ctx.save();
     ctx.fillStyle="#c81e1e";ctx.strokeStyle="#fff";ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(x,y-r,r,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -2613,6 +2852,70 @@ function annotatedPageCanvas(p,pageIndex){
   ctx.fillText((cur().lang==="ml"?"പേജ് ":"Page ")+(pageIndex+1),c.width-26,c.height-24);
   ctx.restore();
   return c;
+}
+/* Final blank All-comments page(s): every tutor comment in order,
+   paginated, Malayalam rendered with the same font stack. */
+function commentsCanvases(){
+  var a=cur(),W=1240,H=1754,M=96,ml=a.lang==="ml";
+  var pages=[],c,ctx,y;
+  function newPage(cont){
+    c=document.createElement("canvas");c.width=W;c.height=H;ctx=c.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#0f766e";ctx.fillRect(0,0,W,16);
+    y=M;pages.push(c);
+    ctx.textBaseline="alphabetic";
+    ctx.font='700 46px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+    ctx.fillStyle="#16211b";
+    ctx.fillText((ml?"എല്ലാ അഭിപ്രായങ്ങളും":"All comments")+(cont?(ml?" (തുടരുന്നു)":" (continued)"):""),M,y);
+    y+=58;
+  }
+  function ensure(space){if(y+space>H-M)newPage(true)}
+  function lines(str,size,weight,color,x,maxW,spaceAfter){
+    ctx.font=weight+" "+size+'px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+    ctx.fillStyle=color||"#16211b";
+    wrapText(ctx,str,maxW).forEach(function(line){
+      ensure(size*1.5);
+      ctx.font=weight+" "+size+'px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+      ctx.fillStyle=color||"#16211b";
+      ctx.fillText(line,x,y);y+=size*1.5;
+    });
+    y+=spaceAfter||0;
+  }
+  newPage(false);
+  var sub=[a.student,a.title,a.subject].filter(Boolean).join("   ·   ");
+  if(sub)lines(sub,30,"500","#43534a",M,W-M*2,6);
+  var t=displayTotals();
+  if((hasSimpleMarks(a)||rubricHasMarks(a))&&(t.got!=="—"||t.max!=="—"))
+    lines((ml?"മാർക്ക്":"Marks")+"   —   "+t.got+" / "+t.max+(t.max!=="—"?"  ("+t.pct+"%)":""),
+      34,"700","#16211b",M,W-M*2,14);
+  var comments=allComments();
+  if(!comments.length){
+    lines(ml?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല":"No comments yet",34,"500","#5c6b62",M,W-M*2,8);
+  }else{
+    comments.forEach(function(x,i){
+      ensure(96);
+      /* number badge */
+      ctx.save();
+      ctx.fillStyle="#c81e1e";ctx.beginPath();
+      ctx.arc(M+22,y-11,23,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#fff";ctx.font='800 26px "Libre Franklin",sans-serif';
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(String(i+1),M+22,y-10);
+      ctx.restore();
+      lines((ml?"പേജ് ":"Page ")+(x.page+1)+"  ·  "+
+        (x.c.rect?(ml?"▭ ഏരിയ":"▭ area"):(ml?"📍 പിൻ":"📍 pin")),
+        27,"700","#5c6b62",M+64,W-M*2-64,2);
+      lines(x.c.text,33,"400","#16211b",M+64,W-M*2-64,20);
+    });
+  }
+  if(a.feedback&&a.feedback.trim()){
+    ensure(120);y+=8;
+    ctx.strokeStyle="#d7dfd9";ctx.lineWidth=2;ctx.beginPath();
+    ctx.moveTo(M,y);ctx.lineTo(W-M,y);ctx.stroke();y+=44;
+    lines(ml?"പൊതു അഭിപ്രായം":"Overall feedback",36,"700","#16211b",M,W-M*2,10);
+    lines(a.feedback.trim(),32,"400","#16211b",M,W-M*2,6);
+  }
+  return pages;
 }
 function buildCorrectedPdf(){
   var a=cur();
@@ -2637,8 +2940,10 @@ function buildCorrectedPdf(){
   }
   return ready.then(function(){
     var JsPDF=window.jspdf.jsPDF;
+    /* details first, annotated pages, final All-comments page(s) */
     var canvases=summaryCanvases();
     a.pages.forEach(function(p,i){canvases.push(annotatedPageCanvas(p,i))});
+    commentsCanvases().forEach(function(c){canvases.push(c)});
     var doc=null;
     canvases.forEach(function(c,i){
       var orient=c.width>c.height?"landscape":"portrait";
@@ -2742,8 +3047,9 @@ function updateSimpleLabels(){
   $("morePickText").textContent=ml?"PDF / ഫോട്ടോകൾ ചേർക്കുക":"Add PDF / photos";
   $("detailsBtnText").textContent=ml?"വിവരങ്ങൾ":"Details";
   $("addCommentText").textContent=ml?"അഭിപ്രായം":"Comment";
-  $("pinHintText").textContent=ml?"കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് പേജിൽ തൊടുക":
-    "Tap the place on the page for the comment";
+  $("pinHintText").textContent=ml?"കമന്റ് ചെയ്യേണ്ട ഭാഗത്ത് വിരൽ വലിക്കുക — അല്ലെങ്കിൽ പിന്നിന് തൊടുക":
+    "Drag over the area to comment — or tap for a pin";
+  renderPageLabel();
   $("commentSheetTitle").textContent=ml?"💬 അഭിപ്രായം":"💬 Comment";
   $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
   $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
@@ -2787,6 +3093,7 @@ function startCommentPin(){
     showView("details");return;
   }
   closeSheets();showView("reader");
+  if(onCommentsPage())cur().pageIdx=cur().pages.length-1;
   readMode="single";tool="pin";renderReaderBar();renderPage();renderToolbar();
   showChrome(true);$("pinHint").classList.add("show");
 }
@@ -2809,7 +3116,9 @@ function bindSimpleUI(){
     else $("fileInput").click();
   };
   $("commentsBtn").onclick=function(){renderComments();openSheet("commentsSheet")};
-  $("markBtn").onclick=function(){renderToolbar();openSheet("markSheet")};
+  $("markBtn").onclick=function(){
+    if(onCommentsPage()){cur().pageIdx=cur().pages.length-1;renderPage()}
+    renderToolbar();openSheet("markSheet")};
   $("moreBtn").onclick=function(){renderThumbs();renderReaderBar();openSheet("moreSheet")};
   $("bookmarkTopBtn").onclick=function(){$("bookmarkBtn").click()};
   $("detailsPickBtn").onclick=function(){$("fileInput").click()};
@@ -2836,7 +3145,7 @@ function bindReaderGestures(){
     var list=pts();
     if(list.length===2){
       clearTimeout(longTimer);
-      if(drawing){drawing=null;drawAnnotations()}
+      if(drawing){drawing=null;hideAreaPreview();drawAnnotations()}
       pinch={d:dist(list[0],list[1]),zoom:zoom};
       start=null;suppressTap=true;
       ev.preventDefault();ev.stopPropagation();
@@ -2844,17 +3153,28 @@ function bindReaderGestures(){
     }
     if(view!=="reader"||readMode!=="single"||tool!=="hand")return;
     if(ev.target.closest&&ev.target.closest(".pin,button,.drop"))return;
+    var areaEl=ev.target.closest?ev.target.closest(".areabox[data-comment-id]"):null;
+    var jumpEl=ev.target.closest?ev.target.closest("[data-jump-comment]"):null;
     start={x:ev.clientX,y:ev.clientY,t:Date.now(),
-      sl:wrap.scrollLeft,st:wrap.scrollTop,id:ev.pointerId};
+      sl:wrap.scrollLeft,st:wrap.scrollTop,id:ev.pointerId,
+      areaId:areaEl?areaEl.getAttribute("data-comment-id"):null,
+      jumpId:jumpEl?jumpEl.getAttribute("data-jump-comment"):null,
+      onPage:!!(ev.target.closest&&ev.target.closest("#pageHolder"))};
     suppressTap=false;
     clearTimeout(longTimer);
-    longTimer=setTimeout(function(){
+    /* Long-press, then keep dragging to select the comment area;
+       lifting without dragging falls back to a point pin. */
+    if(start.onPage&&!start.areaId)longTimer=setTimeout(function(){
       if(!start||!curPage())return;
       var pt=relPos({clientX:start.x,clientY:start.y});
-      pendingPin={pageId:curPage().id,x:pt[0],y:pt[1]};editingComment=null;
+      tool="pin";renderToolbar();showChrome(true);
+      $("pinHint").classList.add("show");
+      drawing={tool:"pin",start:pt,current:pt,moved:false,
+        clientX:start.x,clientY:start.y};
+      try{$("overlay").setPointerCapture(start.id)}catch(e){}
       suppressTap=true;start=null;
       if(navigator.vibrate)navigator.vibrate(30);
-      renderPins();openComposer(null);
+      showAreaPreview(rectFromPoints(pt,pt));
     },560);
   },true);
   wrap.addEventListener("pointermove",function(ev){
@@ -2871,7 +3191,7 @@ function bindReaderGestures(){
     if(!start||ev.pointerId!==start.id)return;
     var dx=ev.clientX-start.x,dy=ev.clientY-start.y;
     if(Math.hypot(dx,dy)>12)clearTimeout(longTimer);
-    if(zoom>1.05){wrap.scrollLeft=start.sl-dx;wrap.scrollTop=start.st-dy}
+    if(zoom>1.05&&!onCommentsPage()){wrap.scrollLeft=start.sl-dx;wrap.scrollTop=start.st-dy}
   },true);
   function end(ev){
     var wasPinch=!!pinch;
@@ -2883,12 +3203,18 @@ function bindReaderGestures(){
     clearTimeout(longTimer);
     if(!start||ev.pointerId!==start.id||suppressTap){start=null;return}
     var dx=ev.clientX-start.x,dy=ev.clientY-start.y,dt=Date.now()-start.t;
+    var areaId=start.areaId,jumpId=start.jumpId;
     start=null;
     if(view!=="reader"||readMode!=="single"||tool!=="hand")return;
-    if(zoom<=1.05&&Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){
+    if((zoom<=1.05||onCommentsPage())&&Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){
       goToPage(cur().pageIdx+(dx<0?1:-1));return;
     }
     if(Math.hypot(dx,dy)<14&&dt<450){
+      if(jumpId){jumpToComment(jumpId);return}
+      if(areaId){
+        var found=allComments().filter(function(x){return x.c.id===areaId})[0];
+        if(found){openComposer(found.c);return}
+      }
       var r=wrap.getBoundingClientRect(),ratio=(ev.clientX-r.left)/r.width;
       if(ratio<0.22)goToPage(cur().pageIdx-1);
       else if(ratio>0.78)goToPage(cur().pageIdx+1);
@@ -3133,7 +3459,9 @@ function initRest(restored){
   };
   /* Reader controls */
   document.querySelectorAll("[data-readmode]").forEach(function(b){b.onclick=function(){
-    readMode=b.getAttribute("data-readmode");closeSheets();renderReaderBar();renderPage();scheduleSave();
+    readMode=b.getAttribute("data-readmode");
+    if(readMode==="scroll"&&onCommentsPage())cur().pageIdx=cur().pages.length-1;
+    closeSheets();renderReaderBar();renderPage();scheduleSave();
     if(readMode==="scroll")toast(uiLang==="ml"?
       "എല്ലാ പേജുകളും സ്ക്രോൾ ചെയ്യാം — തിരുത്താൻ ഒരു പേജിൽ തൊടുക":
       "Scroll through all pages — tap a page to mark it");
@@ -3218,7 +3546,7 @@ function initRest(restored){
   $("zoomOut").onclick=function(){if(zoomLocked)return;zoom=Math.max(0.5,zoom-0.25);renderPage();scheduleSave()};
   $("rotateBtn").onclick=rotatePage;
   $("delPageBtn").onclick=function(){
-    var a=cur();if(!a.pages.length)return;
+    var a=cur();if(!a.pages.length||onCommentsPage())return;
     a.pages.splice(a.pageIdx,1);
     a.pageIdx=Math.max(0,Math.min(a.pageIdx,a.pages.length-1));
     renderAll();

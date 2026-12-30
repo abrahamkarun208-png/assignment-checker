@@ -33,7 +33,10 @@ work on handwriting until OCR is added; they work only on typed PDFs.
   draft backup export/import as a file
 - Biblical rubric/marks/feedback, Malayalam verse lookup (online),
   AI-use indicators checklist (internal, excluded from student export)
-- In-app update check against GitHub Releases
+- In-app OTA updates against GitHub Releases (v1.2.0: Update now/Later
+  with snooze, download progress, package/version/certificate
+  verification before install, retry on failure)
+- Drag-area comments + final blank All-comments page (v1.2.0)
 
 ## Next phases (planned, not yet included)
 

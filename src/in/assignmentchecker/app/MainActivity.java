@@ -8,7 +8,10 @@ import android.content.ContentValues;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -44,12 +47,15 @@ import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -78,6 +84,8 @@ public class MainActivity extends Activity {
     private static final String UPDATE_API =
             "https://api.github.com/repos/abrahamkarun208-png/assignment-checker/releases/latest";
     private static final long UPDATE_CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000;
+    /** "Later" snoozes the prompt for this version for a day. */
+    private static final long UPDATE_SNOOZE_MS = 24L * 60 * 60 * 1000;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -461,6 +469,7 @@ public class MainActivity extends Activity {
                     String tag = release.optString("tag_name", "");
                     String latest = tag.startsWith("v") ? tag.substring(1) : tag;
                     String apkUrl = null;
+                    long apkSize = 0;
                     JSONArray assets = release.optJSONArray("assets");
                     if (assets != null) {
                         for (int i = 0; i < assets.length(); i++) {
@@ -468,6 +477,7 @@ public class MainActivity extends Activity {
                             if (asset != null
                                     && asset.optString("name", "").toLowerCase().endsWith(".apk")) {
                                 apkUrl = asset.optString("browser_download_url", null);
+                                apkSize = asset.optLong("size", 0);
                                 break;
                             }
                         }
@@ -477,7 +487,15 @@ public class MainActivity extends Activity {
                         return;
                     }
                     if (compareVersions(latest, appVersion()) > 0) {
-                        promptUpdate(latest, apkUrl);
+                        // Respect a recent "Later" for this version on
+                        // automatic checks; manual check always prompts.
+                        if (!manual
+                                && latest.equals(prefs.getString("snoozed_version", ""))
+                                && System.currentTimeMillis()
+                                        < prefs.getLong("snooze_until", 0)) {
+                            return;
+                        }
+                        promptUpdate(latest, apkUrl, apkSize);
                     } else if (manual) {
                         toast("You have the latest version (" + appVersion() + ").");
                     }
@@ -513,55 +531,114 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void promptUpdate(final String latest, final String apkUrl) {
+    private void promptUpdate(final String latest, final String apkUrl,
+                              final long apkSize) {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
                 new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Update available: v" + latest)
+                        .setTitle("Update available: v" + latest
+                                + " \u00b7 \u0d2a\u0d41\u0d24\u0d3f\u0d2f "
+                                + "\u0d05\u0d2a\u0d4d\u0d21\u0d47\u0d31\u0d4d\u0d31\u0d4d")
                         .setMessage("A new Assignment Checker version is ready. "
                                 + "Updating keeps all saved assignments, comments and drafts. "
-                                + "Install it over the current app - do not uninstall first.")
-                        .setPositiveButton("Download & install", new DialogInterface.OnClickListener() {
+                                + "Install it over the current app - do not uninstall first.\n\n"
+                                + "\u0d38\u0d47\u0d35\u0d4d \u0d1a\u0d46\u0d2f\u0d4d\u0d24 "
+                                + "\u0d05\u0d38\u0d48\u0d7b\u0d2e\u0d46\u0d28\u0d4d\u0d31\u0d41\u0d15\u0d33\u0d41\u0d02 "
+                                + "\u0d15\u0d2e\u0d28\u0d4d\u0d31\u0d41\u0d15\u0d33\u0d41\u0d02 "
+                                + "\u0d28\u0d3f\u0d32\u0d28\u0d3f\u0d7d\u0d15\u0d4d\u0d15\u0d41\u0d02.")
+                        .setPositiveButton("Update now \u00b7 \u0d07\u0d2a\u0d4d\u0d2a\u0d4b\u0d7e",
+                                new DialogInterface.OnClickListener() {
                             @Override
                             public void onClick(DialogInterface dialog, int which) {
-                                downloadAndInstall(apkUrl);
+                                downloadAndInstall(apkUrl, latest, apkSize);
                             }
                         })
-                        .setNegativeButton("Later", null)
+                        .setNegativeButton("Later \u00b7 \u0d2a\u0d3f\u0d28\u0d4d\u0d28\u0d40\u0d1f\u0d4d",
+                                new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                getSharedPreferences("updates", MODE_PRIVATE).edit()
+                                        .putString("snoozed_version", latest)
+                                        .putLong("snooze_until",
+                                                System.currentTimeMillis() + UPDATE_SNOOZE_MS)
+                                        .apply();
+                            }
+                        })
                         .show();
             }
         });
     }
 
-    private void downloadAndInstall(final String apkUrl) {
+    private void downloadAndInstall(final String apkUrl, final String latest,
+                                    final long expectedSize) {
         final ProgressDialog progress = new ProgressDialog(this);
-        progress.setMessage("Downloading update...");
+        progress.setTitle("Downloading update v" + latest);
+        progress.setMessage("Please wait\u2026 \u0d26\u0d2f\u0d35\u0d3e\u0d2f\u0d3f "
+                + "\u0d15\u0d3e\u0d24\u0d4d\u0d24\u0d3f\u0d30\u0d3f\u0d15\u0d4d\u0d15\u0d42\u2026");
+        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progress.setMax(100);
         progress.setCancelable(false);
         progress.show();
         new Thread(new Runnable() {
             @Override
             public void run() {
+                File file = new File(ShareFileProvider.sharedDir(MainActivity.this),
+                        "assignment-checker-update.apk");
                 try {
                     HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
                     conn.setConnectTimeout(15000);
                     conn.setReadTimeout(60000);
                     conn.setRequestProperty("User-Agent", "AssignmentChecker-Android");
                     conn.setInstanceFollowRedirects(true);
+                    if (conn.getResponseCode() != 200) {
+                        throw new IOException("HTTP " + conn.getResponseCode());
+                    }
+                    long total = conn.getContentLength();
+                    if (total <= 0) total = expectedSize;
                     InputStream in = conn.getInputStream();
-                    File file = new File(ShareFileProvider.sharedDir(MainActivity.this),
-                            "assignment-checker-update.apk");
                     FileOutputStream out = new FileOutputStream(file);
                     byte[] buf = new byte[16384];
                     int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    long done = 0;
+                    int lastPct = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            final int pct = (int) Math.min(100, done * 100 / total);
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        progress.setProgress(pct);
+                                    }
+                                });
+                            }
+                        }
+                    }
                     out.close();
                     in.close();
+                    if (expectedSize > 0 && file.length() != expectedSize) {
+                        throw new IOException("Download incomplete ("
+                                + file.length() + "/" + expectedSize + " bytes)");
+                    }
+                    // Never hand an unverified file to the installer:
+                    // package, newer versionCode and signing certificate
+                    // must all match the installed app.
+                    final String problem = verifyUpdateApk(file);
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
                             progress.dismiss();
-                            installApk(file);
+                            if (problem == null) {
+                                installApk(file);
+                            } else {
+                                file.delete();
+                                updateFailedDialog(apkUrl, latest, expectedSize,
+                                        "Update file did not verify: " + problem);
+                            }
                         }
                     });
                 } catch (final Exception e) {
@@ -569,12 +646,80 @@ public class MainActivity extends Activity {
                         @Override
                         public void run() {
                             progress.dismiss();
-                            toast("Update download failed: " + e.getMessage());
+                            updateFailedDialog(apkUrl, latest, expectedSize,
+                                    "Update download failed: " + e.getMessage());
                         }
                     });
                 }
             }
         }).start();
+    }
+
+    private void updateFailedDialog(final String apkUrl, final String latest,
+                                    final long expectedSize, String message) {
+        new AlertDialog.Builder(this)
+                .setTitle("Update failed")
+                .setMessage(message + "\n\nYour saved assignments and comments are safe. "
+                        + "Check internet and try again.")
+                .setPositiveButton("Retry", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        downloadAndInstall(apkUrl, latest, expectedSize);
+                    }
+                })
+                .setNegativeButton("Later", null)
+                .show();
+    }
+
+    /** Null when the downloaded APK is a genuine newer build of this app. */
+    private String verifyUpdateApk(File file) {
+        try {
+            PackageManager pm = getPackageManager();
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES
+                    : PackageManager.GET_SIGNATURES;
+            PackageInfo archive = pm.getPackageArchiveInfo(file.getAbsolutePath(), flags);
+            if (archive == null) return "not a valid APK";
+            if (!getPackageName().equals(archive.packageName)) {
+                return "wrong app (" + archive.packageName + ")";
+            }
+            PackageInfo installed = pm.getPackageInfo(getPackageName(), flags);
+            long archiveCode = Build.VERSION.SDK_INT >= 28
+                    ? archive.getLongVersionCode() : archive.versionCode;
+            long installedCode = Build.VERSION.SDK_INT >= 28
+                    ? installed.getLongVersionCode() : installed.versionCode;
+            if (archiveCode <= installedCode) {
+                return "not newer than installed version";
+            }
+            Set<String> archiveCerts = certDigests(archive);
+            Set<String> installedCerts = certDigests(installed);
+            if (archiveCerts.isEmpty() || !archiveCerts.equals(installedCerts)) {
+                return "signing certificate does not match";
+            }
+            return null;
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
+    private static Set<String> certDigests(PackageInfo info) throws Exception {
+        Set<String> digests = new HashSet<String>();
+        Signature[] signatures = null;
+        if (Build.VERSION.SDK_INT >= 28) {
+            SigningInfo signingInfo = info.signingInfo;
+            if (signingInfo != null) signatures = signingInfo.getApkContentsSigners();
+        } else {
+            signatures = info.signatures;
+        }
+        if (signatures == null) return digests;
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        for (Signature signature : signatures) {
+            byte[] hash = md.digest(signature.toByteArray());
+            StringBuilder hex = new StringBuilder();
+            for (byte b : hash) hex.append(String.format("%02x", b & 0xff));
+            digests.add(hex.toString());
+        }
+        return digests;
     }
 
     private void installApk(File file) {

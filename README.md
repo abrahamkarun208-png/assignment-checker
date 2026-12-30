@@ -68,14 +68,34 @@ to typed Malayalam or English text. One-time setup on the tab:
 - The exported/shared corrected PDF is the permanent copy for students.
   Draft backup export/import (file) is in the app for tablet changes.
 
+## Checking flow
+
+Details first page -> assignment pages (swipe left/right) -> blank
+**All comments** page at the end listing every tutor comment (tap one
+to jump back to its page/area). Comments: tap **Comment** (or
+long-press the page) and drag a finger over an area to box it, then
+write the comment with Gboard handwriting (Malayalam/English); a plain
+tap drops a numbered pin. The exported PDF is details page, annotated
+pages with pins/area boxes, then the all-comments page(s).
+
 ## Updates
 
-The app checks GitHub Releases at most once a day on launch, and via
-**Check for app updates** at the bottom of the bookshelf home. If a newer version exists
-it prompts, downloads the APK, and hands it to the Android installer.
-Installing over the current app preserves all data. Offline/no-update
-checks stay silent. This uses the `REQUEST_INSTALL_PACKAGES`
-permission; Android still asks the tutor to confirm each install.
+OTA updates are enabled. The app checks GitHub Releases at most once a
+day on launch, and via **Check for app updates** at the bottom of the
+bookshelf home. If a newer version exists it prompts **Update now /
+Later** (English/Malayalam; Later snoozes that version for a day on
+automatic checks, manual check always prompts). Update now downloads in
+the background with a progress bar, verifies the downloaded APK's
+package name, newer versionCode and signing certificate against the
+installed app, and only then hands it to the Android installer.
+Download/verification failures offer Retry; saved assignments/comments
+are untouched. Installing over the current app preserves all data.
+Offline/no-update checks stay silent. This uses the
+`REQUEST_INSTALL_PACKAGES` permission; Android still asks the tutor to
+confirm each install, so updates are one tap plus the system confirm,
+never silent. Web-asset-only OTA (updating screens without an APK) is
+not enabled: it would need a signed/hash-verified bundle with rollback,
+so UI fixes ship as small APK updates through this same OTA flow.
 
 ## What's inside
 
