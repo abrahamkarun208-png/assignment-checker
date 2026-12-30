@@ -10,14 +10,32 @@ with app-private storage instead of a browser tab / PWA.
 
 ## Install (tutor's Tab A9+)
 
-1. Download `assignment-checker-v1.0.0.apk` from the release link above.
+1. Download the latest `assignment-checker-vX.Y.Z.apk` from the release link above.
 2. Open the downloaded APK. Android will ask permission to install apps
    from this source (browser/Files) — allow it for this install.
 3. Tap **Install**. The app appears as **Assignment Checker**.
-4. Open it, upload a student PDF from Files/WhatsApp downloads, and mark
-   with tick/cross, highlight, and pinned comments.
-5. **Export corrected PDF** saves to `Download/AssignmentChecker/`;
+4. Open it: a simple bookshelf. Tap **+ Add assignment**, or open a
+   student PDF/photo attachment straight from email (see below).
+5. The **first page** is student details (name, class, subject, title,
+   date, marks, status, overall feedback) — it becomes the first page
+   of the exported corrected PDF.
+6. **Swipe left/right** to turn pages like Moon+ Reader. Tap the centre
+   for the slim bars. Big **Comment** button (or long-press a spot) drops
+   a numbered pin; write the comment with Gboard handwriting. Tick/cross,
+   highlight and pen are in the **Mark** menu.
+7. **Export corrected PDF** saves to `Download/AssignmentChecker/`;
    **Share corrected PDF** opens the Android share sheet (WhatsApp/email).
+
+## Open assignments from email
+
+Student assignments arrive as email attachments. In Gmail/email, tap the
+PDF or photo attachment and choose **Open with → Assignment Checker**
+(or use Share → Assignment Checker; multiple page photos can be shared
+together and become one assignment). The app copies the attachment into
+its private storage immediately, opens the student-details first page
+(filename pre-fills student/title when it looks like
+`Student Name - Title.pdf`), then she swipes the pages and comments.
+Closing the app mid-check is safe — reopen and resume.
 
 ### Gboard handwriting comments (Malayalam / English)
 
@@ -53,7 +71,7 @@ to typed Malayalam or English text. One-time setup on the tab:
 ## Updates
 
 The app checks GitHub Releases at most once a day on launch, and via
-**Check for app updates** in the app footer. If a newer version exists
+**Check for app updates** at the bottom of the bookshelf home. If a newer version exists
 it prompts, downloads the APK, and hands it to the Android installer.
 Installing over the current app preserves all data. Offline/no-update
 checks stay silent. This uses the `REQUEST_INSTALL_PACKAGES`
@@ -62,7 +80,7 @@ permission; Android still asks the tutor to confirm each install.
 ## What's inside
 
 - Package id: `in.assignmentchecker.app` (must stay stable forever)
-- Version: `1.0.0` (versionCode 2). Min SDK 26, target SDK 34.
+- Version: `1.1.0` (versionCode 3). Min SDK 26, target SDK 34.
 - Plain Java + WebView shell, no Gradle. The web app is bundled in
   `assets/` and served from the synthetic origin
   `https://assignmentchecker.local/` so IndexedDB/localStorage and the
@@ -74,6 +92,13 @@ permission; Android still asks the tutor to confirm each install.
 - Export/share go through the native `window.AndroidBridge` chunked
   transfer: save to `Download/AssignmentChecker/` (MediaStore) or share
   via Android share sheet with a read-only content URI.
+- Email attachment import: `ACTION_VIEW` / `ACTION_SEND` /
+  `ACTION_SEND_MULTIPLE` intent filters for `application/pdf` and
+  `image/*`. Attachments are copied to app-private `imports/` storage
+  immediately and handed to the web app in ≤512 KB base64 chunks via
+  `AndroidBridge.getPendingImport()` / `getPendingImportChunk()`; the
+  page clears them with `clearPendingImport(id)` only after a
+  successful import, so failures retry and reloads never duplicate.
 - Permissions: `INTERNET` + `ACCESS_NETWORK_STATE` (verse lookup,
   update check), `REQUEST_INSTALL_PACKAGES` (in-app updates). No
   storage permission; the system file picker grants per-file access.

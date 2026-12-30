@@ -11,12 +11,19 @@ Note: assignments are mostly **handwritten scanned PDFs**. Features that
 need machine-readable text (search, dictionary, translation, TTS) cannot
 work on handwriting until OCR is added; they work only on typed PDFs.
 
-## Already in v1.0.0
+## Already in v1.1.0
 
-- Assignment library/bookshelf with search, pending/checking/checked
-  filters, covers, and Resume where she stopped
-- PDF reading: single-page and continuous-scroll (smart scroll) modes,
-  zoom lock, page thumbnails, bookmarks
+- Simple bookshelf home (+ Add assignment, tap to open/resume); search,
+  filters, backup and settings hidden behind one menu
+- Full-screen page reader: **swipe left/right** to turn pages, tap
+  centre for slim bars, pinch zoom; continuous-scroll, zoom lock,
+  thumbnails and bookmarks in reading settings
+- **First details page** (student/class/subject/title/date/marks/
+  status/feedback) before the assignment pages, exported as page 1;
+  rubric, reference check, AI-use checklist and verse lookup collapsed
+  under "More details"
+- **Email attachment import**: Open with / Share a PDF or page photos
+  from Gmail/email straight into the app, landing on the details page
 - Highlight, underline, pen marks, tick/cross stamps, pinned numbered
   comments (Gboard Malayalam/English handwriting converts to typed text)
 - Annotation/comment list with jump-to-page/pin; share corrected PDF via

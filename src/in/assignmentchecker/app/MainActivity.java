@@ -9,11 +9,13 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -39,9 +41,14 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -75,6 +82,11 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private boolean updateCheckRunning = false;
+    private boolean pageLoaded = false;
+    /** Queued email-attachment imports, oldest first. Guarded by itself. */
+    private final List<PendingImport> pendingImports = new ArrayList<PendingImport>();
+    /** Raw bytes per import chunk; base64 form is exactly 512 KB. */
+    private static final int IMPORT_CHUNK_BYTES = 384 * 1024;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -113,6 +125,16 @@ public class MainActivity extends Activity {
                     return serveAsset(uri.getPath());
                 }
                 return null; // verse APIs etc. go to the network
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                // If an email attachment arrived before the page was
+                // ready, tell the page to poll getPendingImport() now.
+                // (The page also polls once on init; its busy/duplicate
+                // guards make a double signal harmless.)
+                dispatchNativeImportEvent();
             }
 
             @Override
@@ -194,6 +216,12 @@ public class MainActivity extends Activity {
             webView.loadUrl(START_URL);
         }
 
+        // Restore any import copied earlier but not yet consumed by the
+        // page (e.g. app was killed), then handle a cold-start email
+        // attachment intent (ACTION_VIEW/SEND/SEND_MULTIPLE).
+        restorePendingImports();
+        handleImportIntent(getIntent());
+
         // Quiet update check at most once a day; manual check is in the
         // page footer ("Check for app updates").
         maybeCheckForUpdates(false);
@@ -250,6 +278,15 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        // App already running (singleTop): a new email attachment
+        // arrives here; copy it and notify the loaded page.
+        handleImportIntent(intent);
     }
 
     @Override
@@ -553,6 +590,309 @@ public class MainActivity extends Activity {
         }
     }
 
+
+    /* ------------- email-attachment import (native -> web) -------------
+     * Tutor opens/shares a student PDF or page photos from email.
+     * Each content URI is copied immediately into app-private storage
+     * (filesDir/imports/<id>/) because the URI permission may expire.
+     * The web page polls Bridge.getPendingImport() on load and on the
+     * 'assignmentchecker:nativeimport' CustomEvent, pulls file bytes in
+     * <=512 KB base64 chunks, and calls clearPendingImport(id) only
+     * after a successful/duplicate import. Until then the copied files
+     * stay queued (surviving process death via meta.json), so a failed
+     * import can be retried and a reload never duplicates. */
+
+    private static class ImportFile {
+        String name;
+        String mimeType;
+        File file;
+    }
+
+    private static class PendingImport {
+        String id;
+        long created;
+        File dir;
+        final List<ImportFile> files = new ArrayList<ImportFile>();
+    }
+
+    private File importsRoot() {
+        File root = new File(getFilesDir(), "imports");
+        if (!root.exists()) root.mkdirs();
+        return root;
+    }
+
+    /** Extract attachment URIs from VIEW / SEND / SEND_MULTIPLE intents. */
+    private static List<Uri> importUrisFromIntent(Intent intent) {
+        List<Uri> uris = new ArrayList<Uri>();
+        if (intent == null) return uris;
+        String action = intent.getAction();
+        try {
+            if (Intent.ACTION_VIEW.equals(action)) {
+                if (intent.getData() != null) uris.add(intent.getData());
+            } else if (Intent.ACTION_SEND.equals(action)) {
+                Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (stream != null) uris.add(stream);
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(action)) {
+                ArrayList<Uri> streams =
+                        intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (streams != null) uris.addAll(streams);
+            }
+            if (uris.isEmpty() && intent.getClipData() != null
+                    && (Intent.ACTION_VIEW.equals(action)
+                        || Intent.ACTION_SEND.equals(action)
+                        || Intent.ACTION_SEND_MULTIPLE.equals(action))) {
+                for (int i = 0; i < intent.getClipData().getItemCount(); i++) {
+                    Uri u = intent.getClipData().getItemAt(i).getUri();
+                    if (u != null) uris.add(u);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return uris;
+    }
+
+    private void handleImportIntent(final Intent intent) {
+        final List<Uri> uris = importUrisFromIntent(intent);
+        if (uris.isEmpty()) return;
+        final String intentType = intent.getType();
+        // Copy off the UI thread, but immediately: the temporary URI
+        // grant is tied to this activity/intent.
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                PendingImport pending = copyImportFiles(uris, intentType);
+                if (pending == null || pending.files.isEmpty()) {
+                    toast("Could not read that attachment. Try Share to Assignment Checker.");
+                    return;
+                }
+                synchronized (pendingImports) {
+                    pendingImports.add(pending);
+                    Collections.sort(pendingImports, new Comparator<PendingImport>() {
+                        @Override
+                        public int compare(PendingImport a, PendingImport b) {
+                            return a.created < b.created ? -1 : (a.created == b.created ? 0 : 1);
+                        }
+                    });
+                }
+                dispatchNativeImportEvent();
+            }
+        }).start();
+    }
+
+    private PendingImport copyImportFiles(List<Uri> uris, String intentType) {
+        PendingImport pending = new PendingImport();
+        pending.id = UUID.randomUUID().toString();
+        pending.created = System.currentTimeMillis();
+        pending.dir = new File(importsRoot(), pending.id);
+        if (!pending.dir.mkdirs() && !pending.dir.exists()) return null;
+        int index = 0;
+        for (Uri uri : uris) {
+            try {
+                String name = queryDisplayName(uri);
+                String mime = null;
+                try {
+                    mime = getContentResolver().getType(uri);
+                } catch (Exception ignored) {
+                }
+                if (mime == null || mime.equals("application/octet-stream")) {
+                    mime = mimeFromName(name, intentType);
+                }
+                if (name == null || name.trim().isEmpty()) {
+                    name = "assignment-" + (index + 1) + extensionForMime(mime);
+                }
+                name = sanitizeFileName(name);
+                if (!isSupportedImport(mime, name)) continue;
+                if (mime == null) mime = mimeFromName(name, intentType);
+                File dest = new File(pending.dir, index + "-" + name);
+                InputStream in = getContentResolver().openInputStream(uri);
+                if (in == null) continue;
+                OutputStream out = new FileOutputStream(dest);
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.close();
+                in.close();
+                if (dest.length() == 0) {
+                    dest.delete();
+                    continue;
+                }
+                ImportFile f = new ImportFile();
+                f.name = name;
+                f.mimeType = mime == null ? "application/octet-stream" : mime;
+                f.file = dest;
+                pending.files.add(f);
+                index++;
+            } catch (Exception ignored) {
+                // Skip unreadable attachment; others still import.
+            }
+        }
+        if (pending.files.isEmpty()) {
+            deleteRecursive(pending.dir);
+            return null;
+        }
+        writeImportMeta(pending);
+        return pending;
+    }
+
+    private String queryDisplayName(Uri uri) {
+        Cursor cursor = null;
+        try {
+            cursor = getContentResolver().query(uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                int col = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (col >= 0) {
+                    String name = cursor.getString(col);
+                    if (name != null && !name.trim().isEmpty()) return name;
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        String segment = uri.getLastPathSegment();
+        if (segment != null) {
+            int slash = segment.lastIndexOf('/');
+            if (slash >= 0) segment = segment.substring(slash + 1);
+            if (segment.contains(".")) return segment;
+        }
+        return null;
+    }
+
+    private static boolean isSupportedImport(String mime, String name) {
+        if (mime != null && (mime.equals("application/pdf") || mime.startsWith("image/"))) {
+            return true;
+        }
+        String n = name == null ? "" : name.toLowerCase();
+        return n.endsWith(".pdf") || n.endsWith(".jpg") || n.endsWith(".jpeg")
+                || n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".gif")
+                || n.endsWith(".bmp") || n.endsWith(".heic") || n.endsWith(".heif");
+    }
+
+    private static String mimeFromName(String name, String intentType) {
+        String n = name == null ? "" : name.toLowerCase();
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".webp")) return "image/webp";
+        if (n.endsWith(".gif")) return "image/gif";
+        if (n.endsWith(".bmp")) return "image/bmp";
+        if (n.endsWith(".heic")) return "image/heic";
+        if (n.endsWith(".heif")) return "image/heif";
+        if (intentType != null && (intentType.equals("application/pdf")
+                || intentType.startsWith("image/"))) {
+            return intentType;
+        }
+        return null;
+    }
+
+    private static String extensionForMime(String mime) {
+        if ("application/pdf".equals(mime)) return ".pdf";
+        if ("image/png".equals(mime)) return ".png";
+        if ("image/webp".equals(mime)) return ".webp";
+        if (mime != null && mime.startsWith("image/")) return ".jpg";
+        return ".pdf";
+    }
+
+    private void writeImportMeta(PendingImport pending) {
+        try {
+            JSONObject meta = new JSONObject();
+            meta.put("id", pending.id);
+            meta.put("created", pending.created);
+            JSONArray files = new JSONArray();
+            for (ImportFile f : pending.files) {
+                JSONObject entry = new JSONObject();
+                entry.put("name", f.name);
+                entry.put("mimeType", f.mimeType);
+                entry.put("file", f.file.getName());
+                files.put(entry);
+            }
+            meta.put("files", files);
+            FileOutputStream out = new FileOutputStream(new File(pending.dir, "meta.json"));
+            out.write(meta.toString().getBytes("UTF-8"));
+            out.close();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Reload queued imports copied before a process death. */
+    private void restorePendingImports() {
+        try {
+            File[] dirs = importsRoot().listFiles();
+            if (dirs == null) return;
+            synchronized (pendingImports) {
+                for (File dir : dirs) {
+                    if (!dir.isDirectory()) continue;
+                    File metaFile = new File(dir, "meta.json");
+                    if (!metaFile.exists()) continue;
+                    try {
+                        StringBuilder sb = new StringBuilder();
+                        BufferedReader reader = new BufferedReader(new InputStreamReader(
+                                new java.io.FileInputStream(metaFile), "UTF-8"));
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
+                        reader.close();
+                        JSONObject meta = new JSONObject(sb.toString());
+                        PendingImport pending = new PendingImport();
+                        pending.id = meta.optString("id", dir.getName());
+                        pending.created = meta.optLong("created", dir.lastModified());
+                        pending.dir = dir;
+                        JSONArray files = meta.optJSONArray("files");
+                        if (files != null) {
+                            for (int i = 0; i < files.length(); i++) {
+                                JSONObject entry = files.optJSONObject(i);
+                                if (entry == null) continue;
+                                File file = new File(dir, entry.optString("file", ""));
+                                if (!file.exists() || file.length() == 0) continue;
+                                ImportFile f = new ImportFile();
+                                f.name = entry.optString("name", file.getName());
+                                f.mimeType = entry.optString("mimeType",
+                                        "application/octet-stream");
+                                f.file = file;
+                                pending.files.add(f);
+                            }
+                        }
+                        if (!pending.files.isEmpty()) pendingImports.add(pending);
+                    } catch (Exception ignored) {
+                    }
+                }
+                Collections.sort(pendingImports, new Comparator<PendingImport>() {
+                    @Override
+                    public int compare(PendingImport a, PendingImport b) {
+                        return a.created < b.created ? -1 : (a.created == b.created ? 0 : 1);
+                    }
+                });
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void dispatchNativeImportEvent() {
+        if (!pageLoaded || webView == null) return;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent("
+                                    + "'assignmentchecker:nativeimport'));",
+                            null);
+                }
+            }
+        });
+    }
+
+    private static void deleteRecursive(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) deleteRecursive(child);
+            }
+        }
+        file.delete();
+    }
+
     /** One in-progress chunked transfer from the web app. */
     private static class Transfer {
         String fileName;
@@ -668,6 +1008,104 @@ public class MainActivity extends Activity {
                 toast("Export failed: " + e.getMessage());
                 return jsonResult(false, String.valueOf(e.getMessage()));
             }
+        }
+
+
+        /* ---- email-attachment import bridge (web contract) ---- */
+
+        /**
+         * Oldest queued import as JSON string:
+         * {"id":"...","files":[{"name":..,"mimeType":..,"size":..,
+         * "chunkCount":..}]} or "" when nothing is pending. File bytes
+         * are pulled via getPendingImportChunk (<=512 KB base64 each),
+         * never as one huge string.
+         */
+        @JavascriptInterface
+        public String getPendingImport() {
+            synchronized (pendingImports) {
+                if (pendingImports.isEmpty()) return "";
+                PendingImport pending = pendingImports.get(0);
+                try {
+                    JSONObject out = new JSONObject();
+                    out.put("id", pending.id);
+                    JSONArray files = new JSONArray();
+                    for (ImportFile f : pending.files) {
+                        JSONObject entry = new JSONObject();
+                        entry.put("name", f.name);
+                        entry.put("mimeType", f.mimeType);
+                        entry.put("size", f.file.length());
+                        entry.put("chunkCount", (int) Math.max(1,
+                                (f.file.length() + IMPORT_CHUNK_BYTES - 1)
+                                        / IMPORT_CHUNK_BYTES));
+                        files.put(entry);
+                    }
+                    out.put("files", files);
+                    return out.toString();
+                } catch (Exception e) {
+                    return "";
+                }
+            }
+        }
+
+        /** One base64 chunk of a pending import file ("" on error). */
+        @JavascriptInterface
+        public String getPendingImportChunk(String importId, int fileIndex, int chunkIndex) {
+            PendingImport pending = null;
+            synchronized (pendingImports) {
+                for (PendingImport candidate : pendingImports) {
+                    if (candidate.id.equals(importId)) {
+                        pending = candidate;
+                        break;
+                    }
+                }
+            }
+            if (pending == null || fileIndex < 0 || fileIndex >= pending.files.size()
+                    || chunkIndex < 0) {
+                return "";
+            }
+            RandomAccessFile raf = null;
+            try {
+                File file = pending.files.get(fileIndex).file;
+                long offset = (long) chunkIndex * IMPORT_CHUNK_BYTES;
+                if (offset >= file.length()) return "";
+                int length = (int) Math.min(IMPORT_CHUNK_BYTES, file.length() - offset);
+                byte[] bytes = new byte[length];
+                raf = new RandomAccessFile(file, "r");
+                raf.seek(offset);
+                raf.readFully(bytes);
+                return Base64.encodeToString(bytes, Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "";
+            } finally {
+                if (raf != null) {
+                    try { raf.close(); } catch (Exception ignored) { }
+                }
+            }
+        }
+
+        /**
+         * Called by the page only after a successful/duplicate import.
+         * Deletes the copied files; if another import is queued, signals
+         * the page to poll again. On import failure the page does not
+         * call this, so the files remain for retry.
+         */
+        @JavascriptInterface
+        public String clearPendingImport(String importId) {
+            PendingImport removed = null;
+            synchronized (pendingImports) {
+                for (int i = 0; i < pendingImports.size(); i++) {
+                    if (pendingImports.get(i).id.equals(importId)) {
+                        removed = pendingImports.remove(i);
+                        break;
+                    }
+                }
+            }
+            if (removed == null) return jsonResult(false, "Unknown import id");
+            deleteRecursive(removed.dir);
+            synchronized (pendingImports) {
+                if (!pendingImports.isEmpty()) dispatchNativeImportEvent();
+            }
+            return jsonResult(true, "import cleared");
         }
 
         @JavascriptInterface

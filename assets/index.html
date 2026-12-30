@@ -286,107 +286,157 @@ footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);fon
 .annitem{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:var(--panel2);width:100%;text-align:left;font-weight:600}
 @media print{.topbar,.leftcol,.rightcol,.toolbar,.thumbs,.pagenav,footer{display:none!important}
   .layout{display:block}.card{box-shadow:none;border:0}.viewerwrap{max-height:none;overflow:visible;background:#fff}}
+
+/* ===== Simple Moon+-like redesign (clean-room) ===== */
+body{background:var(--bg)}
+.topbar,.layout,footer{display:none!important}
+#homeBar{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);
+ display:flex;align-items:center;gap:10px;padding:10px 16px}
+#homeBar .mark{width:36px;height:36px;border-radius:10px;background:var(--accent);color:var(--accent-ink);
+ display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+#homeBar h1{font-size:20px;flex:1}
+.iconcircle{width:46px;height:46px;min-height:46px;border-radius:50%;border:1px solid var(--line);
+ background:var(--panel2);font-size:22px;font-weight:800;display:grid;place-items:center;flex:none}
+#homeView,#detailsView{display:none;max-width:1120px;margin:0 auto;padding:18px 16px 42px}
+body[data-view="home"] #homeView{display:block}
+body[data-view="details"] #detailsView{display:block}
+#readerView{display:none}
+body[data-view="reader"] #readerView{display:block}
+body:not([data-view="home"]) #homeBar{display:none}
+.addbig{width:100%;min-height:64px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);
+ font-size:19px;font-weight:800;box-shadow:var(--shadow);margin:4px 0 18px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+.bookcard{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:16px;overflow:hidden;
+ padding:0;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0}
+.bookcard .coverwrap{height:205px;background:var(--panel2);display:grid;place-items:center;overflow:hidden}
+.bookcard .cover{width:100%;height:100%;object-fit:contain;background:#fff}
+.bookcard .coverblank{font-size:54px}
+.bookcard .bookmeta{padding:13px 15px 15px;display:block}
+.bookcard .bookmeta b{font-size:18px;display:block;line-height:1.25}
+.bookcard .bookmeta .subline{color:var(--muted);font-size:13.5px;display:block;margin-top:3px}
+.bookcard .progressline{display:block;height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:11px 0 7px}
+.bookcard .progressline i{display:block;height:100%;background:var(--accent)}
+.bookcard .resume{display:block;font-size:13px;font-weight:700;color:var(--accent)}
+.emptyhome{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 18px;font-size:17px}
+.emptyhome .big{font-size:52px;display:block;margin-bottom:10px}
+/* reader */
+#readerView{position:fixed;inset:0;height:100dvh;background:#2f3a34;z-index:20}
+#viewerWrap{position:absolute;inset:0;max-height:none;border:0;border-radius:0;padding:76px 8px 92px;
+ overflow:auto;text-align:center;scrollbar-width:thin}
+#viewerWrap.sepia{background:#e9dfc9}#viewerWrap.night{background:#111}
+.chrome{position:absolute;left:0;right:0;z-index:25;background:rgba(255,255,255,.96);color:#16211b;
+ display:flex;align-items:center;gap:6px;padding:8px 10px;transition:transform .22s,opacity .22s;
+ box-shadow:0 4px 18px rgba(0,0,0,.18)}
+@media(prefers-color-scheme:dark){.chrome{background:rgba(24,33,27,.97);color:var(--ink)}}
+#readerTop{top:0}
+#readerBottom{bottom:0;padding-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#readerView.chrome-hidden #readerTop{transform:translateY(-110%);opacity:0;pointer-events:none}
+#readerView.chrome-hidden #readerBottom{transform:translateY(110%);opacity:0;pointer-events:none}
+.chrome .rtitle{flex:1;min-width:0}
+.chrome .rtitle b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.chrome .rtitle span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
+#readerSave{font-size:11.5px!important}
+.rbtn2{min-width:46px;min-height:46px;border:1px solid var(--line);background:var(--panel2);border-radius:12px;
+ font-weight:700;padding:7px 11px;position:relative}
+.rbtn2.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.rbtn2 .badge{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:4px}
+#readerBottom .btn{min-height:52px;border-radius:13px;font-size:16px}
+#addCommentBtn{flex:1.4}
+#pageLabel{position:absolute;left:50%;transform:translateX(-50%);z-index:24;
+ bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;pointer-events:none}
+#readerView.chrome-hidden #pageLabel{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#pinHint{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:26;display:none;
+ background:var(--red);color:#fff;font-weight:800;border-radius:999px;padding:10px 18px;box-shadow:var(--shadow);
+ max-width:92vw;text-align:center}
+#pinHint.show{display:block}
+#overlay.hand{touch-action:none;cursor:default}
+.pageholder.turn-next{animation:turnNext .28s ease}
+.pageholder.turn-prev{animation:turnPrev .28s ease}
+@keyframes turnNext{from{transform:translateX(46px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes turnPrev{from{transform:translateX(-46px);opacity:.35}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.pageholder.turn-next,.pageholder.turn-prev{animation:none}.chrome{transition:none}}
+.empty{padding:34px 16px}
+.drop{max-width:560px;margin:14px auto;color:var(--ink)}
+/* details first page */
+.detailsbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.detailsbar h2{flex:1;font-size:24px}
+.detailcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px}
+.detailcard input[type=text],.detailcard input[type=number],.detailcard input[type=date],.detailcard select{
+ min-height:56px;font-size:17px;border-radius:12px}
+.detailcard textarea{font-size:17px;min-height:110px;border-radius:12px}
+.detailcard label.f{font-size:14px;margin-top:16px}
+.marksrow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
+.marksrow .slash{font-size:26px;color:var(--muted);padding-bottom:12px}
+.addpages{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.addpages .btn{flex:1;min-height:58px;font-size:16px;border-radius:13px}
+#moreDetails{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 18px 18px}
+#moreDetails>summary{font-weight:800;font-size:17px;cursor:pointer;padding:14px 0}
+#moreDetails .tabs{margin-top:8px}
+/* sheets */
+#sheetBackdrop{position:fixed;inset:0;background:rgba(10,20,15,.52);z-index:68;display:none}
+#sheetBackdrop.open{display:block}
+.sheet{position:fixed;z-index:69;background:var(--panel);color:var(--ink);display:none;flex-direction:column;
+ box-shadow:0 18px 55px rgba(0,0,0,.35);left:0;right:0;bottom:0;max-height:92dvh;border-radius:20px 20px 0 0}
+.sheet.open{display:flex}
+@media(min-width:821px){.sheet{left:auto;right:0;top:0;bottom:0;width:min(520px,94vw);max-height:none;border-radius:0}}
+.sheethead{display:flex;align-items:center;gap:10px;padding:15px 17px 11px;border-bottom:1px solid var(--line)}
+.sheethead h2{flex:1;font-size:20px}
+.sheetbody{overflow:auto;padding:16px 17px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.sheetbody .btn{border-radius:11px}
+.menurow{display:flex;flex-direction:column;gap:9px;margin:14px 0}
+.menurow .btn{min-height:52px;justify-content:flex-start;font-size:16px}
+#composer{position:static;border:0;box-shadow:none;padding:0;margin:0;background:transparent}
+#commentText{min-height:150px;font-size:20px}
+#toolbar{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}
+#toolbar .tool{min-height:66px;border-radius:13px;font-size:13px}
+#toolbar .tsep{display:none}
+.readerbar{flex-direction:row}
+.thumbs{max-height:42vh;overflow:auto}
+#uploadStatus{position:fixed;left:50%;transform:translateX(-50%);z-index:90;display:none;width:min(560px,92vw);
+ bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 15px;box-shadow:var(--shadow)}
+#uploadStatus.show{display:block}
+#uploadStatus .progress{margin:0 0 7px}
+#uploadMsg{margin:0}
+@media(max-width:560px){
+ .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .bookcard .coverwrap{height:150px}.bookcard .bookmeta{padding:10px 11px 12px}
+ .bookcard .bookmeta b{font-size:15.5px}
+ #readerBottom .btn{font-size:14.5px;padding:7px 9px}
+ .chrome .hidemobile{display:none}
+ .detailcard{padding:16px}
+}
+@media print{#homeBar,#homeView,#detailsView,.chrome,#pageLabel{display:none!important}
+ #readerView{position:static;height:auto}#viewerWrap{position:static;overflow:visible;background:#fff;padding:0}}
 </style>
 </head>
-<body>
-
-<header class="topbar">
-  <div class="brand">
-    <div class="mark" aria-hidden="true">✓</div>
-    <div>
-      <h1 data-i18n="appTitle">Assignment Checker</h1>
-      <small data-i18n="appSub">Handwritten Bible assignments · PDF marking</small>
-    </div>
-  </div>
-  <div class="spacer"></div>
-  <div class="seg" role="group" aria-label="Interface language">
-    <button id="uiEn" class="on" type="button">English</button>
-    <button id="uiMl" type="button" class="ml">മലയാളം</button>
-  </div>
-  <button class="btn" id="verseBtn" type="button" title="Bible verses / വേദവാക്യങ്ങൾ">📖 <span class="ml">വാക്യങ്ങൾ</span></button>
-  <button class="btn" id="newBtn" type="button">＋ <span data-i18n="newAssignment">New assignment</span></button>
-  <button class="btn" id="shareBtn" type="button">↗ <span data-i18n="sharePdf">Share corrected PDF</span></button>
-  <button class="btn primary" id="exportBtn" type="button">⬇ <span data-i18n="exportPdf">Export corrected PDF</span></button>
+<body data-view="home">
+<header id="homeBar">
+  <div class="mark" aria-hidden="true">✓</div>
+  <h1 data-i18n="queue">Assignments</h1>
+  <button class="iconcircle" id="homeMenuBtn" type="button" aria-label="Menu">⋮</button>
 </header>
 
-<div class="layout">
-  <!-- LEFT -->
-  <div class="leftcol">
-    <section class="card">
-      <h2 data-i18n="queue">Marking queue</h2>
-      <p class="sub" data-i18n="queueSub">Assignments you are checking in this session.</p>
-      <div class="libtools">
-        <input type="text" id="libSearch" autocomplete="off" placeholder="🔍 Search student / subject / title…">
-        <div class="seg small" role="group" aria-label="Library filter">
-          <button type="button" data-libfilter="all" class="on">All · <span class="ml">എല്ലാം</span></button>
-          <button type="button" data-libfilter="pending">Pending</button>
-          <button type="button" data-libfilter="checking">Checking</button>
-          <button type="button" data-libfilter="checked">Checked ✓</button>
-        </div>
-      </div>
-      <button class="btn primary" id="resumeBtn" type="button" style="width:100%;min-height:50px;margin-bottom:10px">▶ Resume</button>
-      <div class="queue" id="queue"></div>
-      <p id="saveStatus" role="status"></p>
-      <div class="row" style="margin-top:8px">
-        <button class="btn small" id="backupBtn" type="button">⬇ <span data-i18n="backupDrafts">Backup drafts (file)</span></button>
-        <button class="btn small" id="restoreBtn" type="button">⬆ <span data-i18n="restoreDrafts">Restore backup</span></button>
-        <input type="file" id="backupInput" accept="application/json,.json" hidden>
-      </div>
-      <div class="notice warn" data-i18n="sessionNote">Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.</div>
-      <button class="btn danger small" id="clearLibraryBtn" type="button">🗑 <span data-i18n="clearLibrary">Erase saved library from this device</span></button>
-    </section>
+<main id="homeView">
+  <button class="addbig" id="newBtn" type="button">＋ <span data-i18n="newAssignment">Add assignment</span></button>
+  <div class="shelf" id="queue"></div>
+</main>
 
-    <section class="card">
-      <h2 data-i18n="details">Assignment details</h2>
-      <label class="f" for="fStudent" data-i18n="student">Student name</label>
-      <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
-      <div class="row">
-        <div>
-          <label class="f" for="fCourse" data-i18n="course">Class / course</label>
-          <input type="text" id="fCourse" autocomplete="off" placeholder="B.Th. II">
-        </div>
-        <div>
-          <label class="f" for="fDate" data-i18n="date">Date</label>
-          <input type="date" id="fDate">
-        </div>
-      </div>
-      <label class="f" for="fSubject" data-i18n="subject">Subject</label>
-      <input type="text" id="fSubject" autocomplete="off" placeholder="e.g. New Testament / പുതിയ നിയമം">
-      <label class="f" for="fTitle" data-i18n="title">Assignment title / question</label>
-      <input type="text" id="fTitle" autocomplete="off" placeholder="e.g. The parables in Luke 15">
-      <div class="row">
-        <div>
-          <label class="f" for="fLang" data-i18n="assignLang">Assignment language</label>
-          <select id="fLang">
-            <option value="en">English</option>
-            <option value="ml">മലയാളം (Malayalam)</option>
-          </select>
-        </div>
-        <div>
-          <label class="f" for="fStatus" data-i18n="status">Status</label>
-          <select id="fStatus">
-            <option value="pending">Pending</option>
-            <option value="checking">Checking</option>
-            <option value="checked">Checked</option>
-          </select>
-        </div>
-      </div>
-      <label class="f" for="fTrans" data-i18n="translation">Bible translation used</label>
-      <select id="fTrans"></select>
-      <div id="transOtherWrap" style="display:none">
-        <label class="f" for="fTransOther" data-i18n="translationOther">Translation name</label>
-        <input type="text" id="fTransOther" autocomplete="off" placeholder="Type the translation">
-      </div>
-      <p class="hint" data-i18n="translationHint">Quoted verses are checked against this translation. Your rubric and judgement govern doctrine — the app assumes no denomination.</p>
-      <button class="btn danger small" id="deleteAssignBtn" type="button" style="margin-top:10px">🗑 <span data-i18n="deleteAssignment">Remove this assignment</span></button>
-    </section>
+<section id="readerView" aria-label="Assignment reader">
+  <div class="chrome" id="readerTop">
+    <button class="rbtn2" id="backBtn" type="button" aria-label="Library">←</button>
+    <div class="rtitle"><b id="readerTitle">Assignment</b><span id="readerSub"></span><span id="readerSave"></span></div>
+    <button class="rbtn2" id="commentsBtn" type="button" aria-label="Comments">💬<span class="badge" id="commentBadgeReader" style="display:none">0</span></button>
+    <button class="rbtn2 hidemobile" id="bookmarkTopBtn" type="button" aria-label="Bookmark">🔖</button>
+    <button class="rbtn2" id="shareBtn" type="button" aria-label="Share corrected PDF">↗</button>
+    <button class="rbtn2" id="moreBtn" type="button" aria-label="More">⋮</button>
   </div>
-
-  <!-- CENTRE -->
-  <main>
-    <section class="card">
-      <h2 data-i18n="uploadTitle">Student's handwritten pages</h2>
-      <p class="sub" data-i18n="uploadSub">Upload the PDF (most common), or photos/scans of each page. Everything stays on this device.</p>
+  <div id="pinHint">📍 <span id="pinHintText">Tap the place on the page for the comment</span></div>
+  <div class="viewerwrap" id="viewerWrap">
+    <div class="empty" id="emptyState">
+      <h3 data-i18n="emptyTitle">No page yet</h3>
+      <p data-i18n="emptySub">Add the student's PDF or page photos.</p>
       <div class="drop" id="drop">
         <p class="big">📄 <span data-i18n="dropBig">Drop a PDF or page photos here</span></p>
         <p class="hint" data-i18n="dropHint">Multi-page PDFs are split into pages automatically.</p>
@@ -394,110 +444,81 @@ footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);fon
           <button class="btn primary" id="pickBtn" type="button" data-i18n="chooseFiles">Choose PDF / photos</button>
           <button class="btn" id="blankBtn" type="button" data-i18n="addBlank">Add blank ruled page</button>
         </p>
-        <input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
       </div>
-      <div class="progress" id="progress"><i></i></div>
-      <p class="hint" id="uploadMsg" role="status"></p>
-    </section>
+    </div>
+    <div class="pageholder" id="pageHolder" style="display:none">
+      <canvas id="baseCanvas" class="pageimg"></canvas>
+      <canvas id="overlay"></canvas>
+      <div id="pins"></div>
+    </div>
+    <div id="continuous" aria-label="All pages, continuous scroll"></div>
+  </div>
+  <div id="pageLabel">—</div>
+  <div class="chrome" id="readerBottom">
+    <button class="btn" id="detailsBtn" type="button">👤 <span id="detailsBtnText">Details</span></button>
+    <button class="btn primary" id="addCommentBtn" type="button">💬 <span id="addCommentText">Comment</span></button>
+    <button class="btn" id="markBtn" type="button">✎ <span id="markBtnText">Mark</span></button>
+  </div>
+</section>
 
-    <section class="card">
-      <div class="readerbar" id="readerBar" aria-label="Reading mode">
-        <span class="rlabel">📖 <span data-i18n="reading">Reading</span></span>
-        <button type="button" class="rbtn on" data-readmode="single">▭ <span data-i18n="singlePage">Single page</span></button>
-        <button type="button" class="rbtn" data-readmode="scroll">⇕ <span data-i18n="scrollPages">Scroll all pages</span></button>
-        <span class="tsep"></span>
-        <button type="button" class="rbtn on" data-readtheme="normal">☀ <span data-i18n="themeNormal">Normal</span></button>
-        <button type="button" class="rbtn" data-readtheme="sepia">🟤 Sepia</button>
-        <button type="button" class="rbtn" data-readtheme="night">🌙 <span data-i18n="themeNight">Night</span></button>
-        <span class="spacer"></span>
-        <button type="button" class="rbtn" id="zoomLockBtn" aria-pressed="false">🔓 <span data-i18n="zoomLock">Lock zoom</span></button>
-        <button type="button" class="rbtn" id="bookmarkBtn" aria-pressed="false">🔖 <span data-i18n="bookmark">Bookmark page</span></button>
-      </div>
-      <div class="toolbar" id="toolbar" role="toolbar" aria-label="Marking tools"></div>
-      <div class="viewerwrap" id="viewerWrap">
-        <div class="empty" id="emptyState">
-          <h3 data-i18n="emptyTitle">No page yet</h3>
-          <p data-i18n="emptySub">Upload the student's PDF above, then mark it here with the red pen, ticks, crosses and pinned comments.</p>
-        </div>
-        <div class="pageholder" id="pageHolder" style="display:none">
-          <canvas id="baseCanvas" class="pageimg"></canvas>
-          <canvas id="overlay"></canvas>
-          <div id="pins"></div>
-        </div>
-        <div id="continuous" aria-label="All pages, continuous scroll"></div>
-      </div>
-      <div class="pagenav">
-        <button class="btn small" id="prevPage" type="button">← <span data-i18n="prev">Prev</span></button>
-        <strong id="pageLabel">—</strong>
-        <button class="btn small" id="nextPage" type="button"><span data-i18n="next">Next</span> →</button>
-        <div class="spacer"></div>
-        <button class="btn small" id="zoomOut" type="button" aria-label="Zoom out">−</button>
-        <span id="zoomLabel" class="hint">100%</span>
-        <button class="btn small" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
-        <button class="btn small" id="rotateBtn" type="button">⟳ <span data-i18n="rotate">Rotate</span></button>
-        <button class="btn small danger" id="delPageBtn" type="button">🗑 <span data-i18n="deletePage">Page</span></button>
-      </div>
-      <div class="thumbs" id="thumbs"></div>
-      <div class="bookmarks" id="bookmarkList"></div>
-    </section>
-  </main>
-
-  <!-- RIGHT -->
-  <div class="rightcol">
-    <section class="card">
-      <div class="tabs" id="tabs" role="tablist">
-        <button class="tab on" data-tab="comments" type="button"><span data-i18n="tabComments">Comments</span><span class="badge" id="commentBadge" style="display:none">0</span></button>
-        <button class="tab" data-tab="marks" type="button" data-i18n="tabMarks">Marks &amp; rubric</button>
-        <button class="tab" data-tab="refs" type="button"><span data-i18n="tabRefs">References</span><span class="badge" id="refBadge" style="display:none">0</span></button>
-        <button class="tab" data-tab="ai" type="button" data-i18n="tabAi">AI-use review</button>
-      </div>
-
-      <!-- COMMENTS -->
-      <div class="panel on" id="panel-comments">
-        <div class="handwrite">
-          <h3>✍️ <span data-i18n="hwTitle">Write comments by hand (Gboard)</span></h3>
-          <p><span class="ml">കമന്റ് ബോക്സിൽ തൊടുക → Gboard-ലെ 🌐 ഗ്ലോബ് കീ അമർത്തി <b>മലയാളം കൈയെഴുത്ത്</b> അല്ലെങ്കിൽ <b>English handwriting</b> തിരഞ്ഞെടുക്കുക → വിരൽകൊണ്ട് എഴുതുക. Gboard അത് ടെക്സ്റ്റാക്കി മാറ്റും.</span></p>
-          <p>Tap the comment box → tap the 🌐 globe key on Gboard → choose <b>Malayalam handwriting</b> or <b>English handwriting</b> → write with your finger and Gboard converts it to text.</p>
-          <div class="seg" role="group" aria-label="Comment writing language">
-            <button id="hwMl" type="button" class="ml">മലയാളം കൈയെഴുത്ത്</button>
-            <button id="hwEn" type="button">English handwriting</button>
-          </div>
-          <button class="btn primary bigwrite" id="addCommentBtn" type="button">✍️ <span data-i18n="addComment">Add a comment — tap the page, then write</span></button>
-          <details>
-            <summary><span class="ml">ആദ്യമായി സജ്ജീകരിക്കുക</span> · One-time Gboard setup on the Tab A9+</summary>
-            <ol>
-              <li>Install <b>Gboard</b> from the Play Store and open it once to enable it.</li>
-              <li>Samsung <b>Settings → General management → Keyboard list and default → Default keyboard → Gboard</b>.</li>
-              <li>Gboard <b>Settings → Languages → Add keyboard → Malayalam → Handwriting</b>, then the same for <b>English → Handwriting</b>.</li>
-              <li>Here, tap the comment box, tap 🌐 on the keyboard to switch to the handwriting layout, and write with your finger. The same works in the Overall feedback box.</li>
-            </ol>
-          </details>
-        </div>
-        <p class="sub" data-i18n="commentsSub">Quick comments (tap to insert):</p>
-        <div class="seg" role="group" aria-label="Quick comment language" style="margin-bottom:4px">
-          <button id="qcEn" type="button">English</button>
-          <button id="qcMl" type="button" class="ml">മലയാളം</button>
-        </div>
-        <div class="chips" id="quickChips"></div>
-        <div id="composer" style="display:none">
-          <div class="notice info" id="composerMeta"></div>
-          <label class="f" for="commentText" data-i18n="commentLabel">Comment for the student</label>
-          <textarea id="commentText" rows="4" lang="ml" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" placeholder="✍️ ഇവിടെ തൊട്ട് Gboard കൈയെഴുത്തിൽ എഴുതുക… / Tap here and write with Gboard handwriting…"></textarea>
-          <p class="hint" id="hwHint">🌐 <span class="ml">ഭാഷ മാറ്റാൻ Gboard-ലെ ഗ്ലോബ് കീ അമർത്തുക</span> · Press the globe key on Gboard to switch Malayalam / English handwriting.</p>
-          <div class="row" style="margin-top:8px">
-            <button class="btn primary" id="saveComment" type="button" data-i18n="saveComment">Save comment</button>
-            <button class="btn" id="cancelComment" type="button" data-i18n="cancel">Cancel</button>
-            <button class="btn danger" id="deleteComment" type="button" style="display:none" data-i18n="delete">Delete</button>
-          </div>
-        </div>
-        <h3 style="margin:16px 0 8px;font-size:15px" data-i18n="allComments">All comments</h3>
-        <div id="commentList"></div>
-        <h3 style="margin:16px 0 8px;font-size:15px">🖍 <span data-i18n="allAnnotations">Marks on pages (tap to jump)</span></h3>
-        <div id="annotationList"></div>
-      </div>
-
-      <!-- MARKS -->
-      <div class="panel" id="panel-marks">
+<section id="detailsView" aria-label="Student details">
+  <div class="detailsbar">
+    <button class="iconcircle" id="detailsBackBtn" type="button" aria-label="Library">←</button>
+    <h2 id="detailsHeading">Student details</h2>
+    <button class="btn primary" id="pagesBtn" type="button" style="min-height:50px"><span id="pagesBtnText">Pages</span> →</button>
+  </div>
+  <div class="detailcard">
+    <label class="f" for="fStudent" data-i18n="student">Student name</label>
+    <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
+    <div class="row">
+      <div><label class="f" for="fCourse" data-i18n="course">Class / course</label>
+      <input type="text" id="fCourse" autocomplete="off" placeholder="B.Th. II"></div>
+      <div><label class="f" for="fDate" data-i18n="date">Date</label>
+      <input type="date" id="fDate"></div>
+    </div>
+    <label class="f" for="fSubject" data-i18n="subject">Subject</label>
+    <input type="text" id="fSubject" autocomplete="off" placeholder="e.g. New Testament / പുതിയ നിയമം">
+    <label class="f" for="fTitle" data-i18n="title">Assignment title / question</label>
+    <input type="text" id="fTitle" autocomplete="off" placeholder="e.g. The parables in Luke 15">
+    <div class="marksrow">
+      <div><label class="f" for="fMarksGot" id="marksGotLabel">Marks obtained</label>
+      <input type="number" id="fMarksGot" min="0" step="0.5" inputmode="decimal" placeholder="—"></div>
+      <div class="slash">/</div>
+      <div><label class="f" for="fMarksTotal" id="marksTotalLabel">Total marks</label>
+      <input type="number" id="fMarksTotal" min="0" step="0.5" inputmode="decimal" placeholder="100"></div>
+    </div>
+    <label class="f" for="fStatus" data-i18n="status">Status</label>
+    <select id="fStatus">
+      <option value="pending">Pending</option><option value="checking">Checking</option><option value="checked">Checked ✓</option>
+    </select>
+    <label class="f" for="feedback" data-i18n="overallFeedback">Overall feedback to the student</label>
+    <textarea id="feedback" rows="4" autocapitalize="sentences" spellcheck="true" placeholder="Strengths, what to improve, encouragement… / ശക്തികൾ, മെച്ചപ്പെടുത്തേണ്ടവ…"></textarea>
+    <div class="addpages">
+      <button class="btn primary" id="detailsPickBtn" type="button">📄 <span id="detailsPickText">Add PDF / photos</span></button>
+      <button class="btn" id="detailsBlankBtn" type="button" data-i18n="addBlank">Add blank ruled page</button>
+    </div>
+  </div>
+  <details id="moreDetails">
+    <summary id="moreDetailsSummary">More details</summary>
+    <div class="row">
+      <div><label class="f" for="fLang" data-i18n="assignLang">Assignment language</label>
+        <select id="fLang"><option value="en">English</option><option value="ml">മലയാളം (Malayalam)</option></select></div>
+      <div><label class="f" for="fTrans" data-i18n="translation">Bible translation used</label>
+        <select id="fTrans"></select></div>
+    </div>
+    <div id="transOtherWrap" style="display:none">
+      <label class="f" for="fTransOther" data-i18n="translationOther">Translation name</label>
+      <input type="text" id="fTransOther" autocomplete="off" placeholder="Type the translation">
+    </div>
+    <p class="hint" data-i18n="translationHint">Quoted verses are checked against this translation.</p>
+    <button class="btn" id="verseBtn" type="button">📖 <span class="ml">വാക്യങ്ങൾ</span> · Bible verses</button>
+    <div class="tabs" id="tabs" role="tablist" style="margin-top:16px">
+      <button class="tab on" data-tab="marks" type="button" data-i18n="tabMarks">Marks &amp; rubric</button>
+      <button class="tab" data-tab="refs" type="button"><span data-i18n="tabRefs">References</span><span class="badge" id="refBadge" style="display:none">0</span></button>
+      <button class="tab" data-tab="ai" type="button" data-i18n="tabAi">AI-use review</button>
+    </div>
+          <!-- MARKS -->
+      <div class="panel on" id="panel-marks">
         <p class="sub" data-i18n="rubricSub">Rubric for biblical work — adjust the maximums to match your college's scheme.</p>
         <div id="rubric"></div>
         <div class="totalbar">
@@ -509,14 +530,13 @@ footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);fon
         <div id="qmarks"></div>
         <button class="btn small" id="addQ" type="button">＋ <span data-i18n="addQuestion">Add question</span></button>
         <span class="hint" id="qTotal"></span>
-        <label class="f" for="feedback" data-i18n="overallFeedback">Overall feedback to the student</label>
-        <textarea id="feedback" rows="5" autocapitalize="sentences" spellcheck="true" placeholder="Strengths, what to improve, encouragement… / ശക്തികൾ, മെച്ചപ്പെടുത്തേണ്ടവ…"></textarea>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="copySummary" type="button">⧉ <span data-i18n="copySummary">Copy marks &amp; comments as text</span></button>
         </div>
       </div>
 
-      <!-- REFERENCES -->
+
+          <!-- REFERENCES -->
       <div class="panel" id="panel-refs">
         <p class="sub" data-i18n="refsSub">Tap 📖 on any reference to see the verses in Malayalam, or type a reference below. Then record your check.</p>
         <div class="verselookup">
@@ -537,7 +557,8 @@ footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);fon
         <div class="notice info" id="refSummary" style="display:none"></div>
       </div>
 
-      <!-- AI REVIEW -->
+
+          <!-- AI REVIEW -->
       <div class="panel" id="panel-ai">
         <div class="notice warn">
           <strong data-i18n="aiWarnTitle">Indicators only — never proof.</strong>
@@ -561,12 +582,127 @@ footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);fon
           <span class="hint" data-i18n="aiIncludeHint">Off by default — the review stays internal and is left out of the student's copy unless you switch this on.</span></span>
         </label>
       </div>
-    </section>
+
+    <button class="btn danger small" id="deleteAssignBtn" type="button" style="margin-top:14px">🗑 <span data-i18n="deleteAssignment">Remove this assignment</span></button>
+  </details>
+</section>
+
+<div id="sheetBackdrop"></div>
+
+<section class="sheet" id="homeMenuSheet" role="dialog" aria-label="Menu">
+  <div class="sheethead"><h2>Menu</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody">
+    <div class="seg" role="group" aria-label="Interface language" style="width:100%">
+      <button id="uiEn" class="on" type="button" style="flex:1">English</button>
+      <button id="uiMl" type="button" class="ml" style="flex:1">മലയാളം</button>
+    </div>
+    <div class="libtools" style="margin-top:16px">
+      <input type="text" id="libSearch" autocomplete="off" placeholder="🔍 Search student / subject / title…">
+      <div class="seg small" role="group" aria-label="Library filter">
+        <button type="button" data-libfilter="all" class="on">All</button>
+        <button type="button" data-libfilter="pending">Pending</button>
+        <button type="button" data-libfilter="checking">Checking</button>
+        <button type="button" data-libfilter="checked">Checked ✓</button>
+      </div>
+    </div>
+    <p id="saveStatus" role="status"></p>
+    <div class="menurow">
+      <button class="btn" id="backupBtn" type="button">⬇ <span data-i18n="backupDrafts">Backup drafts (file)</span></button>
+      <button class="btn" id="restoreBtn" type="button">⬆ <span data-i18n="restoreDrafts">Restore backup</span></button>
+      <button class="btn danger" id="clearLibraryBtn" type="button">🗑 <span data-i18n="clearLibrary">Erase saved library from this tab</span></button>
+    </div>
+    <div class="notice warn" data-i18n="sessionNote">Autosaved on this tab only.</div>
   </div>
-</div>
+</section>
 
-<footer data-i18n="footer">Corrected PDFs include your pen marks, numbered comment pins, rubric, feedback and reference-check notes. The AI-use review is excluded unless you explicitly include it.</footer>
+<section class="sheet" id="commentsSheet" role="dialog" aria-label="Comments">
+  <div class="sheethead"><h2 data-i18n="tabComments">Comments</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody">
+    <span class="badge" id="commentBadge" style="display:none">0</span>
+    <div id="commentList"></div>
+    <h3 style="margin:16px 0 8px;font-size:15px">🖍 <span data-i18n="allAnnotations">Marks on pages (tap to jump)</span></h3>
+    <div id="annotationList"></div>
+  </div>
+</section>
 
+<section class="sheet" id="commentSheet" role="dialog" aria-label="Write comment">
+  <div class="sheethead"><h2 id="commentSheetTitle">💬 Comment</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody">
+    <div id="composer">
+      <div class="notice info" id="composerMeta"></div>
+      <div class="seg" role="group" aria-label="Comment writing language" style="width:100%;margin-bottom:10px">
+        <button id="hwMl" type="button" class="ml" style="flex:1">മലയാളം കൈയെഴുത്ത്</button>
+        <button id="hwEn" type="button" style="flex:1">English handwriting</button>
+      </div>
+      <label class="f" for="commentText" data-i18n="commentLabel">Comment for the student</label>
+      <textarea id="commentText" rows="5" lang="ml" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" placeholder="✍️ ഇവിടെ തൊട്ട് Gboard കൈയെഴുത്തിൽ എഴുതുക…"></textarea>
+      <p class="hint" id="hwHint">🌐 <span class="ml">ഭാഷ മാറ്റാൻ Gboard-ലെ ഗ്ലോബ് കീ അമർത്തുക</span> · Press the globe key on Gboard to switch Malayalam / English handwriting.</p>
+      <p class="sub" data-i18n="commentsSub">Quick comments (optional):</p>
+      <div class="seg" role="group" aria-label="Quick comment language">
+        <button id="qcEn" type="button">English</button>
+        <button id="qcMl" type="button" class="ml">മലയാളം</button>
+      </div>
+      <div class="chips" id="quickChips"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="saveComment" type="button" style="min-height:56px;font-size:17px" data-i18n="saveComment">Save comment</button>
+        <button class="btn" id="cancelComment" type="button" data-i18n="cancel">Cancel</button>
+        <button class="btn danger" id="deleteComment" type="button" style="display:none" data-i18n="delete">Delete</button>
+      </div>
+      <details style="margin-top:14px">
+        <summary style="font-weight:800;cursor:pointer"><span class="ml">Gboard കൈയെഴുത്ത് സജ്ജീകരണം</span> · Gboard handwriting setup</summary>
+        <ol style="padding-left:21px">
+          <li>Install <b>Gboard</b> and set it as default: Settings → General management → Keyboard list and default → Gboard.</li>
+          <li>Gboard Settings → Languages → Add keyboard → <b>Malayalam → Handwriting</b>, and <b>English → Handwriting</b>.</li>
+          <li>Tap the comment box, tap 🌐 on Gboard, choose handwriting, write with your finger.</li>
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="markSheet" role="dialog" aria-label="Mark">
+  <div class="sheethead"><h2 id="markSheetTitle">✎ Mark</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody"><div class="toolbar" id="toolbar" role="toolbar" aria-label="Marking tools"></div></div>
+</section>
+
+<section class="sheet" id="moreSheet" role="dialog" aria-label="More">
+  <div class="sheethead"><h2 id="moreSheetTitle">More</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody">
+    <div class="menurow" style="margin-top:0">
+      <button class="btn primary" id="exportBtn" type="button">⬇ <span data-i18n="exportPdf">Export corrected PDF</span></button>
+      <button class="btn" id="morePickBtn" type="button">📄 <span id="morePickText">Add PDF / photos</span></button>
+      <button class="btn" id="verseBtn2" type="button">📖 <span class="ml">വാക്യങ്ങൾ</span> · Bible verses</button>
+    </div>
+    <div class="readerbar" id="readerBar" aria-label="Reading mode">
+      <span class="rlabel">📖 <span data-i18n="reading">Reading</span></span>
+      <button type="button" class="rbtn on" data-readmode="single">▭ <span data-i18n="singlePage">Single page</span></button>
+      <button type="button" class="rbtn" data-readmode="scroll">⇕ <span data-i18n="scrollPages">Scroll all pages</span></button>
+      <span class="tsep"></span>
+      <button type="button" class="rbtn on" data-readtheme="normal">☀ <span data-i18n="themeNormal">Normal</span></button>
+      <button type="button" class="rbtn" data-readtheme="sepia">🟤 Sepia</button>
+      <button type="button" class="rbtn" data-readtheme="night">🌙 <span data-i18n="themeNight">Night</span></button>
+      <span class="spacer"></span>
+      <button type="button" class="rbtn" id="zoomLockBtn" aria-pressed="false">🔓 <span data-i18n="zoomLock">Lock zoom</span></button>
+      <button type="button" class="rbtn" id="bookmarkBtn" aria-pressed="false">🔖 <span data-i18n="bookmark">Bookmark page</span></button>
+    </div>
+    <div class="pagenav">
+      <button class="btn small" id="prevPage" type="button">← <span data-i18n="prev">Prev</span></button>
+      <button class="btn small" id="nextPage" type="button"><span data-i18n="next">Next</span> →</button>
+      <div class="spacer"></div>
+      <button class="btn small" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+      <span id="zoomLabel" class="hint">100%</span>
+      <button class="btn small" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
+      <button class="btn small" id="rotateBtn" type="button">⟳ <span data-i18n="rotate">Rotate</span></button>
+      <button class="btn small danger" id="delPageBtn" type="button">🗑 <span data-i18n="deletePage">Page</span></button>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="bookmarks" id="bookmarkList"></div>
+  </div>
+</section>
+
+<input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
+<input type="file" id="backupInput" accept="application/json,.json" hidden>
+<div id="uploadStatus"><div class="progress" id="progress"><i></i></div><p class="hint" id="uploadMsg" role="status"></p></div>
 <button id="selectionVerseBtn" type="button">📖 <span class="ml">തിരഞ്ഞെടുത്ത വാക്യം കാണുക</span> · Show selected verse</button>
 <div class="versebackdrop" id="verseBackdrop"></div>
 <section class="versesheet" id="verseSheet" role="dialog" aria-modal="true" aria-labelledby="verseSheetTitle" aria-hidden="true">
@@ -604,8 +740,8 @@ var uid=function(){return Math.random().toString(36).slice(2,10)};
 
 /* ---------------- i18n ---------------- */
 var I18N={
-en:{appTitle:"Assignment Checker",appSub:"Handwritten Bible assignments · PDF marking",newAssignment:"New assignment",
-exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignment library",queueSub:"Saved on this device — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this device",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — tap the page, then write",allAnnotations:"Marks on pages (tap to jump)",
+en:{appTitle:"Assignment Checker",appSub:"Handwritten Bible assignments · PDF marking",newAssignment:"Add assignment",
+exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignments",queueSub:"Saved on this tab — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this tab",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — tap the page, then write",allAnnotations:"Marks on pages (tap to jump)",
 sessionNote:"Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.",backupDrafts:"Backup drafts (file)",restoreDrafts:"Restore backup",
 details:"Assignment details",student:"Student name",course:"Class / course",date:"Date",subject:"Subject",
 title:"Assignment title / question",assignLang:"Assignment language",status:"Status",translation:"Bible translation used",
@@ -614,7 +750,7 @@ deleteAssignment:"Remove this assignment",uploadTitle:"Student's handwritten pag
 uploadSub:"Upload the PDF (most common), or photos/scans of each page. Everything stays on this device.",
 dropBig:"Drop a PDF or page photos here",dropHint:"Multi-page PDFs are split into pages automatically.",
 chooseFiles:"Choose PDF / photos",addBlank:"Add blank ruled page",emptyTitle:"No page yet",
-emptySub:"Upload the student's PDF above, then mark it here with the red pen, ticks, crosses and pinned comments.",
+emptySub:"Add the student's PDF or page photos.",
 prev:"Prev",next:"Next",rotate:"Rotate",deletePage:"Page",tabComments:"Comments",tabMarks:"Marks & rubric",
 tabRefs:"References",tabAi:"AI-use review",
 commentsSub:"Quick comments (tap to insert into the comment box):",
@@ -630,8 +766,8 @@ levelCheck:"Check further",levelHigh:"High concern",evidence:"Evidence notes (pr
 aiIncludeLabel:"Include this review in the exported PDF",
 aiIncludeHint:"Off by default — the review stays internal and is left out of the student's copy unless you switch this on.",
 footer:"Corrected PDFs include your pen marks, numbered comment pins, rubric, feedback and reference-check notes. The AI-use review is excluded unless you explicitly include it."},
-ml:{appTitle:"അസൈൻമെന്റ് ചെക്കർ",appSub:"കൈയെഴുത്ത് ബൈബിൾ അസൈൻമെന്റുകൾ · PDF തിരുത്തൽ",newAssignment:"പുതിയ അസൈൻമെന്റ്",
-exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റ് ലൈബ്രറി",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — പേജിൽ തൊട്ട് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
+ml:{appTitle:"അസൈൻമെന്റ് ചെക്കർ",appSub:"കൈയെഴുത്ത് ബൈബിൾ അസൈൻമെന്റുകൾ · PDF തിരുത്തൽ",newAssignment:"അസൈൻമെന്റ് ചേർക്കുക",
+exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റുകൾ",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — പേജിൽ തൊട്ട് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
 sessionNote:"ഈ ടാബിൽ മാത്രം സ്വയം സൂക്ഷിക്കുന്നു (IndexedDB) — സെർവറിലേക്ക് ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല. Chrome സൈറ്റ് ഡാറ്റ മായ്ച്ചാൽ, മറ്റൊരു ബ്രൗസർ/ഉപകരണം ഉപയോഗിച്ചാൽ, അല്ലെങ്കിൽ private/incognito മോഡിൽ ഈ ഡ്രാഫ്റ്റുകൾ നഷ്ടപ്പെടാം. എക്സ്പോർട്ട്/പങ്കിട്ട തിരുത്തിയ PDF ആണ് സ്ഥിരം പകർപ്പ്.",backupDrafts:"ഡ്രാഫ്റ്റ് ബാക്കപ്പ് (ഫയൽ)",restoreDrafts:"ബാക്കപ്പ് തിരിച്ചെടുക്കുക",
 details:"അസൈൻമെന്റ് വിവരങ്ങൾ",student:"വിദ്യാർത്ഥിയുടെ പേര്",course:"ക്ലാസ് / കോഴ്സ്",date:"തീയതി",subject:"വിഷയം",
 title:"അസൈൻമെന്റ് തലക്കെട്ട് / ചോദ്യം",assignLang:"അസൈൻമെന്റ് ഭാഷ",status:"നില",translation:"ഉപയോഗിച്ച ബൈബിൾ പരിഭാഷ",
@@ -640,7 +776,7 @@ deleteAssignment:"ഈ അസൈൻമെന്റ് നീക്കുക",uplo
 uploadSub:"PDF അപ്‌ലോഡ് ചെയ്യുക, അല്ലെങ്കിൽ ഓരോ പേജിന്റെയും ഫോട്ടോകൾ. എല്ലാം ഈ ഉപകരണത്തിൽ തന്നെ നിൽക്കുന്നു.",
 dropBig:"PDF അല്ലെങ്കിൽ പേജ് ഫോട്ടോകൾ ഇവിടെ ഇടുക",dropHint:"ഒന്നിലധികം പേജുള്ള PDF സ്വയം പേജുകളായി വേർതിരിയും.",
 chooseFiles:"PDF / ഫോട്ടോകൾ തിരഞ്ഞെടുക്കുക",addBlank:"വരയിട്ട ശൂന്യ പേജ് ചേർക്കുക",emptyTitle:"ഇതുവരെ പേജില്ല",
-emptySub:"വിദ്യാർത്ഥിയുടെ PDF മുകളിൽ അപ്‌ലോഡ് ചെയ്യുക, എന്നിട്ട് ചുവന്ന പേന, ടിക്ക്, ക്രോസ്, കമന്റുകൾ എന്നിവകൊണ്ട് തിരുത്തുക.",
+emptySub:"വിദ്യാർത്ഥിയുടെ PDF അല്ലെങ്കിൽ പേജ് ഫോട്ടോകൾ ചേർക്കുക.",
 prev:"മുമ്പ്",next:"അടുത്ത്",rotate:"തിരിക്കുക",deletePage:"പേജ്",tabComments:"അഭിപ്രായങ്ങൾ",tabMarks:"മാർക്കും റൂബ്രിക്കും",
 tabRefs:"റഫറൻസുകൾ",tabAi:"AI ഉപയോഗ പരിശോധന",
 commentsSub:"വേഗത്തിലുള്ള അഭിപ്രായങ്ങൾ (കമന്റ് ബോക്സിൽ ചേർക്കാൻ തൊടുക):",
@@ -721,12 +857,13 @@ var BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judg
 function newAssignment(){
   var rubric={};RUBRIC.forEach(function(r){rubric[r.key]={got:"",max:r.max}});
   return{id:uid(),student:"",course:"",date:new Date().toISOString().slice(0,10),subject:"",title:"",
-    lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",
+    lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",marksGot:"",marksTotal:"",
     pages:[],pageIdx:0,updatedAt:Date.now(),rubric:rubric,qmarks:[],feedback:"",references:[],
     ai:{checks:{},level:"",evidence:"",include:false}};
 }
 var assignments=[newAssignment()],currentId=assignments[0].id;
-var tool="pen",penColor="#c81e1e",zoom=1,qcLang="en";
+var tool="hand",penColor="#c81e1e",zoom=1,qcLang="en";
+var view="home",chromeVisible=true;
 var pendingPin=null,editingComment=null;
 var readMode="single",readTheme="normal",zoomLocked=false;
 var libFilter="all",libSearch="";
@@ -767,14 +904,14 @@ function thumbSrc(pg){
    tick/cross marks, rubric, per-question marks, feedback,
    reference checks, AI-use review, bookmarks, page + zoom. */
 function serializeLibraryData(withImages,forBackup){
-  return{v:2,savedAt:Date.now(),currentId:currentId,uiLang:uiLang,qcLang:qcLang,
+  return{v:2,savedAt:Date.now(),currentId:currentId,uiLang:uiLang,qcLang:qcLang,importedIds:importedIds,
     tool:tool,penColor:penColor,
     reader:{mode:readMode,theme:readTheme,zoom:zoom,zoomLocked:zoomLocked},
     assignments:assignments.map(function(a){
       var out={id:a.id,student:a.student,course:a.course,date:a.date,subject:a.subject,
-        title:a.title,lang:a.lang,status:a.status,translation:a.translation,
+        title:a.title,lang:a.lang,status:a.status,translation:a.translation,marksGot:a.marksGot||"",marksTotal:a.marksTotal||"",
         translationOther:a.translationOther,pageIdx:a.pageIdx,updatedAt:a.updatedAt||0,
-        pdfName:a.pdfName||"",
+        pdfName:a.pdfName||"",importId:a.importId||"",
         rubric:a.rubric,qmarks:a.qmarks,feedback:a.feedback,references:a.references,ai:a.ai,
         pages:a.pages.map(function(pg){
           return{id:pg.id,w:pg.w,h:pg.h,name:pg.name,bookmark:!!pg.bookmark,
@@ -787,10 +924,11 @@ function serializeLibraryData(withImages,forBackup){
       return out;
     })};
 }
-function setSaveStatus(msg){var el=$("saveStatus");if(el)el.textContent=msg}
+function setSaveStatus(msg){var el=$("saveStatus");if(el)el.textContent=msg;
+  var r=$("readerSave");if(r)r.textContent=msg}
 function savedStatusText(){
   var d=new Date();
-  return (uiLang==="ml"?"✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ":"✓ Saved on this device • ")+
+  return (uiLang==="ml"?"✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ":"✓ Saved on this tab • ")+
     d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 }
 function withTimeout(promise,ms){
@@ -877,8 +1015,9 @@ function applySaved(data){
   assignments=data.assignments.map(function(a){
     var base=newAssignment();
     ["student","course","date","subject","title","translation","translationOther",
-     "feedback","pdfName"].forEach(function(k){
+     "feedback","pdfName","marksGot","marksTotal"].forEach(function(k){
       if(typeof a[k]==="string")base[k]=a[k]});
+    base.importId=typeof a.importId==="string"?a.importId:"";
     base.lang=a.lang==="ml"?"ml":"en";
     base.status=["pending","checking","checked"].indexOf(a.status)>=0?a.status:"pending";
     base.updatedAt=+a.updatedAt||0;
@@ -939,15 +1078,16 @@ function applySaved(data){
     return base;
   });
   currentId=(data.currentId&&idMap[data.currentId])||assignments[0].id;
+  importedIds=Array.isArray(data.importedIds)?
+    data.importedIds.map(String).slice(-50):[];
   libraryLoaded=true;
   if(data.uiLang==="ml"||data.uiLang==="en")uiLang=data.uiLang;
   if(data.qcLang==="ml"||data.qcLang==="en")qcLang=data.qcLang;
   else qcLang=cur().lang||"en";
-  if(["hand","pen","highlight","line","tick","cross","pin","eraser"].indexOf(data.tool)>=0)
-    tool=data.tool;
+  tool="hand";
   if(COLORS.some(function(c){return c[0]===data.penColor}))penColor=data.penColor;
   if(data.reader){
-    readMode=data.reader.mode==="scroll"?"scroll":"single";
+    readMode="single";
     readTheme=["normal","sepia","night"].indexOf(data.reader.theme)>=0?data.reader.theme:"normal";
     zoom=Math.min(2.5,Math.max(0.5,+data.reader.zoom||1));
     zoomLocked=!!data.reader.zoomLocked;
@@ -983,40 +1123,50 @@ function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show"
 /* ---------------- queue & details ---------------- */
 function statusLabel(s){return uiLang==="ml"?{pending:"കാത്തിരിക്കുന്നു",checking:"പരിശോധിക്കുന്നു",checked:"പരിശോധിച്ചു"}[s]:
   {pending:"Pending",checking:"Checking",checked:"Checked"}[s]}
+function isPristine(a){
+  return !a.pages.length&&!a.student&&!a.title&&!a.subject&&!a.course&&!a.feedback&&!a.marksGot&&!a.marksTotal&&
+    !a.references.length&&!a.qmarks.length;
+}
 function renderQueue(){
   var q=libSearch.trim().toLowerCase();
   var list=assignments.filter(function(a){
+    if(isPristine(a))return false;
     if(libFilter!=="all"&&a.status!==libFilter)return false;
     if(!q)return true;
     return [a.student,a.course,a.subject,a.title].join(" ").toLowerCase().indexOf(q)>=0;
   });
   document.querySelectorAll("[data-libfilter]").forEach(function(b){
     b.classList.toggle("on",b.getAttribute("data-libfilter")===libFilter)});
-  $("queue").innerHTML=list.length?list.map(function(a){
-    var name=a.student||(uiLang==="ml"?"പേരില്ലാത്ത വിദ്യാർത്ഥി":"Unnamed student");
+  if(!list.length){
+    $("queue").innerHTML='<div class="emptyhome"><span class="big" aria-hidden="true">📚</span>'+
+      (assignments.some(function(a){return !isPristine(a)})?
+        (uiLang==="ml"?"ഈ ഫിൽട്ടറിൽ അസൈൻമെന്റുകളില്ല.":"No assignments match this filter."):
+        (uiLang==="ml"?"ഇതുവരെ അസൈൻമെന്റുകളില്ല.<br>തുടങ്ങാൻ <b>＋ അസൈൻമെന്റ് ചേർക്കുക</b> തൊടുക.":
+          "No assignments yet.<br>Tap <b>＋ Add assignment</b> to start."))+'</div>';
+    return;
+  }
+  $("queue").innerHTML=list.map(function(a){
+    var name=a.student||a.title||(uiLang==="ml"?"പേരില്ലാത്ത വിദ്യാർത്ഥി":"Unnamed student");
     var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
-    var meta=[a.course,a.subject,
-      a.pages.length?(a.pages.length+(uiLang==="ml"?" പേജുകൾ":" pages")):"",
-      comments?(comments+(uiLang==="ml"?" അഭിപ്രായങ്ങൾ":" comments")):""].filter(Boolean).join(" · ");
+    var marks=(a.marksGot!==""&&a.marksGot!=null)?(a.marksGot+" / "+(a.marksTotal||"—")):"";
+    var sub=[a.student?a.title:"",a.subject,a.course].filter(Boolean).join(" · ");
     var cover=a.pages.length&&a.pages[0].img.src?
       '<img class="cover" src="'+thumbSrc(a.pages[0])+'" alt="">':
       '<span class="coverblank" aria-hidden="true">📄</span>';
+    var pct=a.pages.length?Math.round((Math.min(a.pageIdx+1,a.pages.length))/a.pages.length*100):0;
     var resume=a.pages.length?
-      '<span class="resume">▶ '+(uiLang==="ml"?"തുടരുക: പേജ് ":"Resume: page ")+
-        (Math.min(a.pageIdx+1,a.pages.length))+" / "+a.pages.length+"</span>":"";
-    return '<button type="button" class="qitem'+(a.id===currentId?" on":"")+'" data-q="'+esc(a.id)+'">'+cover+
-      '<span class="qmain"><b>'+esc(name)+' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+
-      '</span></b><span>'+esc(meta||a.title||"—")+'</span>'+resume+'</span></button>';
-  }).join(""):'<p class="hint">'+(uiLang==="ml"?"ഈ ഫിൽട്ടറിൽ അസൈൻമെന്റുകളില്ല.":"No assignments match this filter.")+'</p>';
-  $("queue").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){switchTo(b.getAttribute("data-q"))}});
-  var a=cur(),rb=$("resumeBtn");
-  if(rb){
-    var who=a.student||a.title||(uiLang==="ml"?"അസൈൻമെന്റ്":"assignment");
-    rb.textContent="▶ "+(uiLang==="ml"?"തുടരുക: ":"Resume: ")+who+
-      (a.pages.length?(" · "+(uiLang==="ml"?"പേജ് ":"page ")+
-        Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length+" · "+statusLabel(a.status)):
-        (" · "+(uiLang==="ml"?"പേജുകൾ ചേർക്കുക":"add pages")));
-  }
+      ((uiLang==="ml"?"▶ പേജ് ":"▶ Page ")+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length):
+      (uiLang==="ml"?"▶ വിവരങ്ങൾ ചേർക്കുക":"▶ Add details / pages");
+    return '<button type="button" class="bookcard" data-q="'+esc(a.id)+'">'+
+      '<span class="coverwrap">'+cover+'</span><span class="bookmeta"><b>'+esc(name)+
+      ' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+'</span></b>'+
+      (sub?'<span class="subline">'+esc(sub)+'</span>':"")+
+      '<span class="progressline"><i style="width:'+pct+'%"></i></span>'+
+      '<span class="resume">'+resume+
+      (comments?(" · 💬 "+comments):"")+(marks?(" · "+esc(marks)):"")+'</span></span></button>';
+  }).join("");
+  $("queue").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){
+    openAssignment(b.getAttribute("data-q"))}});
 }
 function fillTranslations(){
   $("fTrans").innerHTML=TRANSLATIONS.map(function(g){
@@ -1027,31 +1177,35 @@ function syncDetails(){
   var a=cur();
   $("fStudent").value=a.student;$("fCourse").value=a.course;$("fDate").value=a.date;
   $("fSubject").value=a.subject;$("fTitle").value=a.title;$("fLang").value=a.lang;
+  $("fMarksGot").value=a.marksGot||"";$("fMarksTotal").value=a.marksTotal||"";
   $("fStatus").value=a.status;$("fTrans").value=a.translation;$("fTransOther").value=a.translationOther;
   $("transOtherWrap").style.display=a.translation.indexOf("Other")===0?"block":"none";
   $("feedback").value=a.feedback;$("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
 }
 function bindDetails(){
   var map={fStudent:"student",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
-    fLang:"lang",fStatus:"status",fTrans:"translation",fTransOther:"translationOther"};
+    fLang:"lang",fStatus:"status",fTrans:"translation",fTransOther:"translationOther",
+    fMarksGot:"marksGot",fMarksTotal:"marksTotal"};
   Object.keys(map).forEach(function(id){
     $(id).addEventListener("input",function(){
       cur()[map[id]]=$(id).value;
       if(id==="fTrans")$("transOtherWrap").style.display=$(id).value.indexOf("Other")===0?"block":"none";
       if(id==="fLang"){setWriteLang($(id).value)}
-      renderQueue();
+      renderQueue();updateReaderHead();
     });
   });
-  $("feedback").addEventListener("input",function(){cur().feedback=$("feedback").value});
+  $("feedback").addEventListener("input",function(){cur().feedback=$("feedback").value;scheduleSave()});
   $("aiEvidence").addEventListener("input",function(){cur().ai.evidence=$("aiEvidence").value});
   $("aiInclude").addEventListener("change",function(){cur().ai.include=$("aiInclude").checked;
     if(cur().ai.include)toast(uiLang==="ml"?"AI പരിശോധന PDF-ൽ ഉൾപ്പെടുത്തും":"AI review will be included in the PDF")});
 }
-function switchTo(id){
-  currentId=id;pendingPin=null;editingComment=null;$("composer").style.display="none";
-  syncDetails();setWriteLang(cur().lang||"en");renderAll();scheduleSave();
+function switchTo(id,targetView){
+  currentId=id;pendingPin=null;editingComment=null;closeSheets();
+  syncDetails();setWriteLang(cur().lang||"en");renderAll();
+  showView(targetView||(cur().pages.length?"reader":"details"));
+  scheduleSave();
 }
-function renderAll(){renderQueue();renderReaderBar();renderThumbs();renderPage();renderQuick();renderComments();
+function renderAll(){renderQueue();updateReaderHead();renderReaderBar();renderThumbs();renderPage();renderQuick();renderComments();
   renderRubric();renderQmarks();renderRefs();renderAI()}
 
 /* ---------------- upload ---------------- */
@@ -1059,16 +1213,22 @@ function setProgress(frac,label){
   var p=$("progress");p.style.display=frac==null?"none":"block";
   if(frac!=null)p.querySelector("i").style.width=Math.round(frac*100)+"%";
   $("uploadMsg").textContent=label||"";
+  $("uploadStatus").classList.toggle("show",frac!=null||!!label);
+  if(frac==null&&label)setTimeout(function(){
+    if(!$("progress").offsetParent)$("uploadStatus").classList.remove("show")},3500);
 }
 function addPageFromCanvas(canvas,name){
-  var img=new Image();
-  img.onload=function(){
-    cur().pages.push({id:uid(),img:img,w:img.naturalWidth,h:img.naturalHeight,name:name||"",
-      annotations:[],comments:[],undo:[]});
-    if(cur().status==="pending")cur().status="checking";
-    cur().pageIdx=cur().pages.length-1;syncDetails();renderAll();
-  };
-  img.src=canvas.toDataURL("image/jpeg",0.92);
+  return new Promise(function(res){
+    var img=new Image();
+    img.onload=function(){
+      cur().pages.push({id:uid(),img:img,w:img.naturalWidth,h:img.naturalHeight,name:name||"",
+        annotations:[],comments:[],undo:[]});
+      if(cur().status==="pending")cur().status="checking";
+      cur().pageIdx=cur().pages.length-1;syncDetails();renderAll();scheduleSave();res();
+    };
+    img.onerror=function(){res()};
+    img.src=canvas.toDataURL("image/jpeg",0.92);
+  });
 }
 function loadImageFile(file){
   return new Promise(function(res,rej){
@@ -1079,7 +1239,7 @@ function loadImageFile(file){
       c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
       var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
       x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
-      addPageFromCanvas(c,file.name);res();
+      addPageFromCanvas(c,file.name).then(res);
     };
     img.onerror=function(){URL.revokeObjectURL(url);rej(new Error(file.name))};
     img.src=url;
@@ -1089,7 +1249,7 @@ function loadPdf(file){
   /* Keep the original PDF file itself in the draft (IndexedDB can
      store the Blob), alongside the rendered pages and all marking. */
   try{cur().pdfBlob=file;cur().pdfName=file.name}catch(e){}
-  if(!window.pdfjsLib)return Promise.reject(new Error("PDF reader could not load — please restart the app."));
+  if(!window.pdfjsLib)return Promise.reject(new Error("PDF reader could not load — check your connection and reload."));
   pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
   return file.arrayBuffer().then(function(buf){
     return pdfjsLib.getDocument({data:buf}).promise;
@@ -1103,7 +1263,7 @@ function loadPdf(file){
           var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
           var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
           return page.render({canvasContext:x,viewport:vp}).promise.then(function(){
-            addPageFromCanvas(c,file.name+" · p."+n);
+            return addPageFromCanvas(c,file.name+" · p."+n);
           });
         });
       });
@@ -1111,9 +1271,11 @@ function loadPdf(file){
     return chain;
   });
 }
-function handleFiles(files){
+function handleFiles(files,opts){
+  opts=opts||{};
   var list=Array.prototype.slice.call(files||[]);
-  if(!list.length)return;
+  if(!list.length)return Promise.resolve(false);
+  var startIdx=cur().pages.length;
   var chain=Promise.resolve(),errors=[];
   list.forEach(function(f){
     chain=chain.then(function(){
@@ -1122,10 +1284,16 @@ function handleFiles(files){
       errors.push(f.name);
     }).catch(function(e){errors.push(f.name+": "+(e.message||e))});
   });
-  chain.then(function(){
-    setProgress(null,errors.length?("⚠ "+errors.join("; ")):
-      (uiLang==="ml"?"പേജുകൾ ചേർത്തു. ചുവന്ന പേനകൊണ്ട് തിരുത്തിത്തുടങ്ങൂ.":"Pages added — start marking with the red pen."));
-    if(!errors.length)toast(uiLang==="ml"?"പേജുകൾ ചേർത്തു ✓":"Pages added ✓");
+  return chain.then(function(){
+    setProgress(null,errors.length?("⚠ "+errors.join("; ")):"");
+    var added=cur().pages.length>startIdx;
+    if(added){
+      cur().pageIdx=opts.keepPage?cur().pageIdx:startIdx;
+      if(!opts.stayDetails)showView("reader");
+      renderAll();scheduleSave();setTimeout(saveNow,500);
+    }
+    if(!errors.length&&added)toast(uiLang==="ml"?"പേജുകൾ ചേർത്തു ✓":"Pages added ✓");
+    return added&&!errors.length;
   });
 }
 function addBlankPage(){
@@ -1134,7 +1302,7 @@ function addBlankPage(){
   x.strokeStyle="#c7d8e8";x.lineWidth=2;
   for(var y=190;y<c.height-90;y+=64){x.beginPath();x.moveTo(70,y);x.lineTo(c.width-70,y);x.stroke()}
   x.strokeStyle="#e8a0a0";x.beginPath();x.moveTo(130,60);x.lineTo(130,c.height-60);x.stroke();
-  addPageFromCanvas(c,"blank");
+  addPageFromCanvas(c,"blank").then(function(){showView("reader");renderAll()});
 }
 
 /* ---------------- toolbar & viewer ---------------- */
@@ -1149,7 +1317,7 @@ var ICONS={
  eraser:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 20-4-4L15 4l5 5-8 11H7Zm0 0h13"/></svg>',
  undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5 4 9l4 4M4 9h9a7 7 0 0 1 0 14h-3"/></svg>'};
 var TOOLS=[
- {id:"hand",en:"Scroll",ml:"നീക്കുക"},{id:"pen",en:"Red pen",ml:"ചുവന്ന പേന"},
+ {id:"hand",en:"Read / swipe",ml:"വായിക്കുക / സ്വൈപ്പ്"},{id:"pen",en:"Red pen",ml:"ചുവന്ന പേന"},
  {id:"highlight",en:"Highlight",ml:"ഹൈലൈറ്റ്"},{id:"line",en:"Underline",ml:"അടിവര"},
  {id:"tick",en:"Tick ✓",ml:"ടിക്ക് ✓"},{id:"cross",en:"Cross ✗",ml:"ക്രോസ് ✗"},
  {id:"pin",en:"Comment pin",ml:"കമന്റ് പിൻ"},{id:"eraser",en:"Eraser",ml:"മായ്ക്കുക"}];
@@ -1168,12 +1336,22 @@ function renderToolbar(){
   $("toolbar").innerHTML=h;
   $("toolbar").querySelectorAll("[data-tool]").forEach(function(b){b.onclick=function(){
     tool=b.getAttribute("data-tool");renderToolbar();$("overlay").className=tool==="hand"?"hand":"";
+    closeSheets();showChrome(true);
+    $("pinHint").classList.toggle("show",tool==="pin");
     if(tool==="pin")toast(uiLang==="ml"?"കമന്റ് വെക്കാൻ പേജിൽ തൊടുക":"Tap a place on the page to pin a comment");
+    scheduleSave();
   }});
   $("toolbar").querySelectorAll("[data-color]").forEach(function(b){b.onclick=function(){
     penColor=b.getAttribute("data-color");if(tool==="hand"||tool==="pin"||tool==="eraser")tool="pen";renderToolbar()}});
-  $("undoBtn").onclick=undo;$("clearBtn").onclick=function(){
-    var p=curPage();if(!p||!p.annotations.length)return;pushUndo(p);p.annotations=[];drawAnnotations()};
+  $("undoBtn").onclick=function(){undo();scheduleSave()};
+  $("clearBtn").onclick=function(){
+    var p=curPage();if(!p||!p.annotations.length)return;pushUndo(p);p.annotations=[];drawAnnotations();scheduleSave()};
+  var mb=$("markBtnText");
+  if(mb){var curTool=TOOLS.filter(function(x){return x.id===tool})[0];
+    var short={pin:uiLang==="ml"?"പിൻ":"Pin",pen:uiLang==="ml"?"പേന":"Pen",
+      highlight:uiLang==="ml"?"ഹൈലൈറ്റ്":"Highlight",line:uiLang==="ml"?"അടിവര":"Underline",
+      tick:"✓",cross:"✗",eraser:uiLang==="ml"?"മായ്ക്കുക":"Erase"};
+    mb.textContent=tool==="hand"?(uiLang==="ml"?"അടയാളം":"Mark"):(short[tool]||curTool.en)}
 }
 function pushUndo(p){p.undo.push(JSON.stringify(p.annotations));if(p.undo.length>40)p.undo.shift()}
 function undo(){var p=curPage();if(!p||!p.undo.length){toast(uiLang==="ml"?"പഴയപടിയാക്കാൻ ഒന്നുമില്ല":"Nothing to undo");return}
@@ -1188,9 +1366,8 @@ function renderThumbs(){
       '<span class="n">'+(i+1)+'</span></button>'}).join("");
   $("thumbs").querySelectorAll("[data-page]").forEach(function(b){b.onclick=function(){
     goToPage(+b.getAttribute("data-page"))}});
-  $("pageLabel").textContent=a.pages.length?
-    ((uiLang==="ml"?"പേജ് ":"Page ")+(a.pageIdx+1)+" / "+a.pages.length):"—";
-  $("prevPage").disabled=a.pageIdx<=0;$("nextPage").disabled=a.pageIdx>=a.pages.length-1;
+  $("pageLabel").textContent=a.pages.length?((a.pageIdx+1)+" / "+a.pages.length):"—";
+  $("prevPage").disabled=false;$("nextPage").disabled=a.pageIdx>=a.pages.length-1;
   $("zoomLabel").textContent=Math.round(zoom*100)+"%"+(zoomLocked?" 🔒":"");
   $("zoomIn").disabled=zoomLocked;$("zoomOut").disabled=zoomLocked;
   renderBookmarks();
@@ -1205,15 +1382,27 @@ function renderBookmarks(){
     goToPage(+b.getAttribute("data-bm"))}});
 }
 function goToPage(i){
-  var a=cur();if(!a.pages.length)return;
+  var a=cur();
+  if(i<0){showView("details");return}
+  if(!a.pages.length)return;
+  var old=a.pageIdx;
   a.pageIdx=Math.max(0,Math.min(i,a.pages.length-1));
   renderThumbs();
   if(readMode==="scroll"){
     var el=$("continuous").children[a.pageIdx];
     suppressScrollUntil=Date.now()+800;
-    if(el)$("viewerWrap").scrollTo({top:Math.max(0,el.offsetTop-14),behavior:"smooth"});
+    if(el)$("viewerWrap").scrollTo({top:Math.max(0,el.offsetTop-70),behavior:"smooth"});
     renderReaderBar();
-  }else renderPage();
+  }else{
+    renderPage();
+    if(a.pageIdx!==old){
+      var holder=$("pageHolder");
+      holder.classList.remove("turn-next","turn-prev");
+      void holder.offsetWidth;
+      holder.classList.add(a.pageIdx>old?"turn-next":"turn-prev");
+      $("viewerWrap").scrollTop=0;$("viewerWrap").scrollLeft=0;
+    }
+  }
   scheduleSave();
 }
 function renderReaderBar(){
@@ -1231,15 +1420,19 @@ function renderReaderBar(){
   bm.classList.toggle("on",!!(p&&p.bookmark));
   bm.setAttribute("aria-pressed",p&&p.bookmark?"true":"false");
   bm.disabled=!p;
+  var bt=$("bookmarkTopBtn");
+  if(bt){bt.classList.toggle("on",!!(p&&p.bookmark));bt.disabled=!p}
 }
 function pageDisplayWidth(p){
-  var wrap=$("viewerWrap"),avail=Math.max(280,wrap.clientWidth-30);
-  return Math.min(avail,860)*zoom;
+  var wrap=$("viewerWrap");
+  var availW=Math.max(280,wrap.clientWidth-16);
+  var availH=Math.max(320,wrap.clientHeight-178);
+  return Math.min(availW,availH*p.w/p.h,980)*zoom;
 }
 function renderContinuous(){
   var a=cur(),box=$("continuous");
   box.innerHTML="";
-  var avail=Math.max(280,$("viewerWrap").clientWidth-30);
+  var avail=Math.max(280,$("viewerWrap").clientWidth-16);
   var w=Math.min(avail,860)*zoom;
   var numbered=allComments();
   a.pages.forEach(function(pg,i){
@@ -1269,7 +1462,6 @@ function renderContinuous(){
     holder.title=uiLang==="ml"?"ഈ പേജ് തിരുത്താൻ തൊടുക":"Tap to mark this page";
     holder.onclick=function(){
       readMode="single";a.pageIdx=i;renderReaderBar();renderThumbs();renderPage();scheduleSave();
-      toast(uiLang==="ml"?"പേജ് "+(i+1)+" — ഇനി തിരുത്താം":"Page "+(i+1)+" — ready to mark");
     };
     box.appendChild(holder);
   });
@@ -1280,7 +1472,7 @@ function renderPage(){
   var scrollMode=readMode==="scroll"&&!!p;
   holder.style.display=p&&!scrollMode?"inline-block":"none";
   $("continuous").classList.toggle("on",scrollMode);
-  $("toolbar").style.display=scrollMode?"none":"flex";
+  $("toolbar").style.display="grid";
   renderThumbs();renderReaderBar();
   if(!p)return;
   if(scrollMode){
@@ -1289,7 +1481,7 @@ function renderPage(){
     var targetIdx=cur().pageIdx;
     requestAnimationFrame(function(){
       var el=$("continuous").children[targetIdx];
-      if(el&&readMode==="scroll")$("viewerWrap").scrollTop=Math.max(0,el.offsetTop-14);
+      if(el&&readMode==="scroll")$("viewerWrap").scrollTop=Math.max(0,el.offsetTop-70);
     });
     return;
   }
@@ -1447,11 +1639,7 @@ function renderQuick(){
     return '<button type="button" class="chip'+(qcLang==="ml"?" ml":"")+'" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join("");
   $("quickChips").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){
     var txt=b.getAttribute("data-q");
-    if(!$("composer").offsetParent&&$("composer").style.display==="none"){
-      toast(uiLang==="ml"?"ആദ്യം പേജിൽ കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് തൊടുക":"First tap the place on the page for this comment");
-      tool="pin";if(readMode!=="single"){readMode="single";renderPage()}renderToolbar();
-      $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});return;
-    }
+    if(!$("commentSheet").classList.contains("open")){startCommentPin();return}
     var ta=$("commentText");
     ta.value=ta.value.trim()?ta.value.replace(/\s+$/,"")+" "+txt:txt;ta.focus();
   }});
@@ -1463,10 +1651,10 @@ function showTab(name){
     p.classList.toggle("on",p.id==="panel-"+name)});
 }
 function openComposer(existing){
-  showTab("comments");
   editingComment=existing||null;
   $("composer").style.display="block";
   $("deleteComment").style.display=existing?"block":"none";
+  $("pinHint").classList.remove("show");
   var a=cur();
   var pageNo=existing?a.pages.findIndex(function(p){return p.comments.indexOf(existing)>=0})+1:a.pageIdx+1;
   $("composerMeta").textContent=(existing?(uiLang==="ml"?"അഭിപ്രായം തിരുത്തുക":"Edit comment"):
@@ -1476,17 +1664,15 @@ function openComposer(existing){
     pendingVerseInsert="";
     toast(uiLang==="ml"?"വാക്യം കമന്റിൽ ചേർത്തു ✓":"Verse inserted into the comment ✓");
   }
-  setTimeout(function(){
-    var ta=$("commentText");ta.focus();
-    /* Keep the big comment box visible above the Gboard handwriting
-       keyboard as far as the browser allows. */
-    setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},350);
-  },60);
+  openSheet("commentSheet");
+  setTimeout(function(){$("commentText").focus()},120);
 }
 function renderComments(){
   var list=allComments();
   $("commentBadge").style.display=list.length?"inline-block":"none";
   $("commentBadge").textContent=list.length;
+  var rb=$("commentBadgeReader");
+  if(rb){rb.style.display=list.length?"inline-block":"none";rb.textContent=list.length}
   $("commentList").innerHTML=list.length?list.map(function(x,i){
     return '<div class="commentitem"><button type="button" data-c="'+esc(x.c.id)+
       '" style="border:0;background:none;padding:0;font:inherit;text-align:left;min-height:0">'+
@@ -1495,11 +1681,11 @@ function renderComments(){
       (uiLang==="ml"?"തിരുത്താൻ തൊടുക":"tap to edit")+'</span></button>'+
       '<p>'+linkifyRefs(x.c.text)+'</p></div>'}).join(""):
     '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല. പിൻ ടൂൾ ഉപയോഗിച്ച് പേജിൽ തൊടുക.":
-      "No comments yet. Use the comment-pin tool and tap the page.")+'</p>';
+      "No comments yet. Tap Comment, then tap a place on the page — or long-press the page.")+'</p>';
   $("commentList").querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){
     var found=allComments().filter(function(x){return x.c.id===b.getAttribute("data-c")})[0];
-    if(found){readMode="single";cur().pageIdx=found.page;renderReaderBar();renderThumbs();renderPage();
-      $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});openComposer(found.c)}
+    if(found){readMode="single";cur().pageIdx=found.page;closeSheets();showView("reader");
+      renderReaderBar();renderThumbs();renderPage();openComposer(found.c)}
   }});
   /* Grouped pen-mark list: tap to jump to that page. */
   var annHtml=[];
@@ -1526,8 +1712,7 @@ function renderComments(){
   $("annotationList").innerHTML=annHtml.length?annHtml.join(""):
     '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ പേന അടയാളങ്ങളില്ല.":"No pen marks yet.")+'</p>';
   $("annotationList").querySelectorAll("[data-ann-page]").forEach(function(b){b.onclick=function(){
-    goToPage(+b.getAttribute("data-ann-page"));
-    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
+    closeSheets();showView("reader");goToPage(+b.getAttribute("data-ann-page"));
   }});
   $("commentList").querySelectorAll("[data-verse-ref]").forEach(function(b){
     b.onclick=function(ev){ev.stopPropagation();showVerses(b.getAttribute("data-verse-ref"))}});
@@ -1540,25 +1725,8 @@ function bindComments(){
     toast("Now tap the comment box, then 🌐 on Gboard → English handwriting")};
   $("hwMl").onclick=function(){setWriteLang("ml");
     toast("ഇനി കമന്റ് ബോക്സിൽ തൊടുക, പിന്നെ Gboard-ലെ 🌐 → മലയാളം കൈയെഴുത്ത്")};
-  $("addCommentBtn").onclick=function(){
-    if($("composer").style.display!=="none"){
-      var ta=$("commentText");ta.focus();
-      setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},300);
-      return;
-    }
-    if(!cur().pages.length){
-      toast(uiLang==="ml"?"ആദ്യം വിദ്യാർത്ഥിയുടെ PDF അപ്‌ലോഡ് ചെയ്യുക":"Upload the student's PDF first");
-      $("drop").scrollIntoView({behavior:"smooth",block:"center"});return;
-    }
-    readMode="single";tool="pin";renderReaderBar();renderPage();renderToolbar();
-    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
-    toast(qcLang==="ml"?"കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് പേജിൽ തൊടുക, പിന്നെ കൈകൊണ്ട് എഴുതുക ✍️":
-      "Tap the place on the page for the comment, then write by hand ✍️");
-  };
-  $("commentText").addEventListener("focus",function(){
-    var ta=this;
-    setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},380);
-  });
+  $("addCommentBtn").onclick=function(){startCommentPin()};
+
   $("saveComment").onclick=function(){
     var text=$("commentText").value.trim();
     if(!text){toast(uiLang==="ml"?"അഭിപ്രായം എഴുതുക":"Write a comment first");return}
@@ -1568,16 +1736,17 @@ function bindComments(){
       if(p)p.comments.push({id:uid(),x:pendingPin.x,y:pendingPin.y,text:text});
       pendingPin=null;
     }
-    $("composer").style.display="none";editingComment=null;
-    renderComments();renderThumbs();
+    editingComment=null;tool="hand";renderToolbar();
+    closeSheets();renderComments();renderThumbs();scheduleSave();setTimeout(saveNow,450);
     toast(uiLang==="ml"?"അഭിപ്രായം സൂക്ഷിച്ചു ✓":"Comment saved ✓");
   };
-  $("cancelComment").onclick=function(){pendingPin=null;editingComment=null;
-    $("composer").style.display="none";renderPins()};
+  $("cancelComment").onclick=function(){pendingPin=null;editingComment=null;tool="hand";
+    renderToolbar();closeSheets();renderPins()};
   $("deleteComment").onclick=function(){
     if(editingComment)cur().pages.forEach(function(p){
       p.comments=p.comments.filter(function(c){return c!==editingComment})});
-    editingComment=null;$("composer").style.display="none";renderComments();renderThumbs();
+    editingComment=null;tool="hand";renderToolbar();closeSheets();
+    renderComments();renderThumbs();scheduleSave();
   };
 }
 
@@ -1587,6 +1756,17 @@ function totals(){
   RUBRIC.forEach(function(r){var v=a.rubric[r.key];got+=+v.got||0;max+=+v.max||0});
   return{got:got,max:max,pct:max?Math.round(got/max*100):0};
 }
+function hasSimpleMarks(a){return (a.marksGot!==""&&a.marksGot!=null)||(a.marksTotal!==""&&a.marksTotal!=null)}
+function displayTotals(){
+  var a=cur();
+  if(hasSimpleMarks(a)){
+    var got=+a.marksGot||0,max=+a.marksTotal||0;
+    return{got:(a.marksGot===""?"—":got),max:(a.marksTotal===""?"—":max),
+      pct:max?Math.round(got/max*100):0,simple:true};
+  }
+  var t=totals();t.simple=false;return t;
+}
+function rubricHasMarks(a){return RUBRIC.some(function(r){return a.rubric[r.key].got!==""})}
 function renderRubric(){
   var a=cur();
   $("rubric").innerHTML=RUBRIC.map(function(r){
@@ -2156,7 +2336,7 @@ function renderVerseResult(){
     var exists=cur().references.some(function(r){return r.ref.trim()===ref});
     if(!exists)cur().references.push({ref:ref,exists:"unchecked",
       wording:"unchecked",context:"unchecked",note:""});
-    renderRefs();closeVersePanel();showTab("refs");
+    renderRefs();closeVersePanel();showView("details");$("moreDetails").open=true;showTab("refs");
     toast(uiLang==="ml"?"റഫറൻസ് പരിശോധനയിൽ ചേർത്തു ✓":"Added to reference checks ✓");
   };
 }
@@ -2175,22 +2355,21 @@ function copyText(txt){
 function insertVerseIntoComment(){
   var text=verseInsertText();
   if(!text)return;
-  var composerOpen=$("composer").style.display!=="none";
+  var composerOpen=$("commentSheet").classList.contains("open");
   closeVersePanel();
   if(composerOpen){
     var ta=$("commentText");
     ta.value=ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n"+text:text;
-    showTab("comments");
+    openSheet("commentSheet");
     setTimeout(function(){ta.focus()},80);
     toast(uiLang==="ml"?"വാക്യം കമന്റിൽ ചേർത്തു ✓":"Verse inserted into the comment ✓");
     return;
   }
   pendingVerseInsert=text;
-  tool="pin";renderToolbar();
   if(curPage()){
+    startCommentPin();
     toast(uiLang==="ml"?"വാക്യം കമന്റായി വെക്കാൻ പേജിൽ തൊടുക 📌":
       "Tap a place on the page to pin this verse as a comment 📌");
-    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
   }else{
     toast(uiLang==="ml"?"ആദ്യം പേജ് അപ്‌ലോഡ് ചെയ്യുക; എന്നിട്ട് പിൻ ടൂൾകൊണ്ട് തൊടുമ്പോൾ വാക്യം കമന്റിൽ വരും":
       "Upload a page first — the verse will fill the comment when you tap with the pin tool");
@@ -2281,15 +2460,14 @@ function translationName(a){
   return a.translation.indexOf("Other")===0?(a.translationOther||"Other"):a.translation;
 }
 function summaryText(includeAI){
-  var a=cur(),t=totals(),lines=[];
+  var a=cur(),t=displayTotals(),lines=[];
   lines.push((a.title||"Assignment")+(a.student?" — "+a.student:""));
   if(a.course||a.subject)lines.push([a.course,a.subject].filter(Boolean).join(" · "));
   lines.push((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+" · Bible: "+translationName(a)+" · "+a.date);
   lines.push("");
-  lines.push(uiLang==="ml"?"മാർക്ക്:":"Marks:");
-  RUBRIC.forEach(function(r){var v=a.rubric[r.key];
+  lines.push((uiLang==="ml"?"മാർക്ക്: ":"Marks: ")+t.got+" / "+t.max+(t.max!=="—"?" ("+t.pct+"%)":""));
+  if(!t.simple||rubricHasMarks(a))RUBRIC.forEach(function(r){var v=a.rubric[r.key];
     lines.push("• "+(a.lang==="ml"?r.ml:r.en)+": "+(v.got===""?"—":v.got)+" / "+v.max)});
-  lines.push((uiLang==="ml"?"ആകെ: ":"Total: ")+t.got+" / "+t.max+" ("+t.pct+"%)");
   if(a.qmarks.length){lines.push("");a.qmarks.forEach(function(q){
     lines.push("• "+(q.label||"Q")+": "+(q.got===""?"—":q.got)+" / "+(q.max||"—"))})}
   var comments=allComments();
@@ -2354,11 +2532,12 @@ function summaryCanvases(){
   if(a.subject)meta.push(a.subject);
   if(a.date)meta.push(a.date);
   if(meta.length)text(meta.join("   ·   "),30,"500","#43534a",4);
+  text((a.lang==="ml"?"നില: ":"Status: ")+statusLabel(a.status),30,"500","#43534a",4);
   text((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+"   ·   Bible: "+translationName(a),30,"500","#43534a",10);
   rule();
-  var t=totals();
-  text((a.lang==="ml"?"മാർക്ക്":"Marks")+"   —   "+t.got+" / "+t.max+"  ("+t.pct+"%)",40,"700","#16211b",16);
-  RUBRIC.forEach(function(r){
+  var t=displayTotals();
+  text((a.lang==="ml"?"മാർക്ക്":"Marks")+"   —   "+t.got+" / "+t.max+(t.max!=="—"?"  ("+t.pct+"%)":""),40,"700","#16211b",16);
+  (t.simple&&!rubricHasMarks(a)?[]:RUBRIC).forEach(function(r){
     var v=a.rubric[r.key];
     ensure(52);
     ctx.font='500 31px "Noto Sans Malayalam","Libre Franklin",sans-serif';ctx.fillStyle="#16211b";
@@ -2442,7 +2621,7 @@ function buildCorrectedPdf(){
     return Promise.reject(new Error("no-pages"));
   }
   if(!window.jspdf){
-    toast("PDF exporter could not load — please restart the app.");
+    toast("PDF exporter could not load — check your connection and reload.");
     return Promise.reject(new Error("no-jspdf"));
   }
   /* Load Malayalam explicitly so inserted Malayalam verses render in
@@ -2550,6 +2729,330 @@ function sharePdf(){
   }).then(function(){btn.disabled=false});
 }
 
+
+/* ---------------- simple reader UI ---------------- */
+function updateSimpleLabels(){
+  var ml=uiLang==="ml";
+  $("detailsHeading").textContent=ml?"വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ":"Student details";
+  $("pagesBtnText").textContent=ml?"പേജുകൾ":"Pages";
+  $("marksGotLabel").textContent=ml?"ലഭിച്ച മാർക്ക്":"Marks obtained";
+  $("marksTotalLabel").textContent=ml?"ആകെ മാർക്ക്":"Total marks";
+  $("moreDetailsSummary").textContent=ml?"കൂടുതൽ വിവരങ്ങൾ":"More details";
+  $("detailsPickText").textContent=ml?"PDF / ഫോട്ടോകൾ ചേർക്കുക":"Add PDF / photos";
+  $("morePickText").textContent=ml?"PDF / ഫോട്ടോകൾ ചേർക്കുക":"Add PDF / photos";
+  $("detailsBtnText").textContent=ml?"വിവരങ്ങൾ":"Details";
+  $("addCommentText").textContent=ml?"അഭിപ്രായം":"Comment";
+  $("pinHintText").textContent=ml?"കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് പേജിൽ തൊടുക":
+    "Tap the place on the page for the comment";
+  $("commentSheetTitle").textContent=ml?"💬 അഭിപ്രായം":"💬 Comment";
+  $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
+  $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
+}
+function updateReaderHead(){
+  var a=cur();if(!a)return;
+  $("readerTitle").textContent=a.student||a.title||(uiLang==="ml"?"അസൈൻമെന്റ്":"Assignment");
+  $("readerSub").textContent=[a.student?a.title:"",a.subject,a.course,statusLabel(a.status)]
+    .filter(Boolean).join(" · ");
+}
+function showChrome(on){
+  chromeVisible=on;
+  $("readerView").classList.toggle("chrome-hidden",!on);
+}
+function showView(v){
+  view=v;document.body.setAttribute("data-view",v);
+  closeSheets();
+  if(v==="reader"){showChrome(true);requestAnimationFrame(function(){renderPage()})}
+  if(v==="home"){renderQueue();window.scrollTo(0,0)}
+  if(v==="details"){syncDetails();updateReaderHead();window.scrollTo(0,0)}
+  scheduleSave();
+}
+function openAssignment(id){
+  currentId=id;pendingPin=null;editingComment=null;
+  tool="hand";readMode="single";
+  syncDetails();setWriteLang(cur().lang||"en");renderAll();renderToolbar();
+  showView(cur().pages.length?"reader":"details");
+}
+function openSheet(id){
+  document.querySelectorAll(".sheet").forEach(function(x){
+    x.classList.toggle("open",x.id===id)});
+  $("sheetBackdrop").classList.add("open");
+}
+function closeSheets(){
+  document.querySelectorAll(".sheet").forEach(function(x){x.classList.remove("open")});
+  var bd=$("sheetBackdrop");if(bd)bd.classList.remove("open");
+}
+function startCommentPin(){
+  if(!cur().pages.length){
+    toast(uiLang==="ml"?"ആദ്യം PDF / ഫോട്ടോകൾ ചേർക്കുക":"Add the PDF / photos first");
+    showView("details");return;
+  }
+  closeSheets();showView("reader");
+  readMode="single";tool="pin";renderReaderBar();renderPage();renderToolbar();
+  showChrome(true);$("pinHint").classList.add("show");
+}
+function bindSimpleUI(){
+  updateSimpleLabels();
+  $("homeMenuBtn").onclick=function(){openSheet("homeMenuSheet")};
+  $("sheetBackdrop").onclick=closeSheets;
+  document.querySelectorAll("[data-close-sheet]").forEach(function(b){
+    b.onclick=function(){
+      if(b.closest&&b.closest("#commentSheet")&&editingComment===null&&pendingPin){
+        pendingPin=null;tool="hand";renderToolbar();renderPins();
+      }
+      closeSheets();
+    }});
+  $("backBtn").onclick=function(){saveNow();showView("home")};
+  $("detailsBackBtn").onclick=function(){saveNow();showView("home")};
+  $("detailsBtn").onclick=function(){$("pinHint").classList.remove("show");showView("details")};
+  $("pagesBtn").onclick=function(){
+    if(cur().pages.length){tool="hand";renderToolbar();showView("reader")}
+    else $("fileInput").click();
+  };
+  $("commentsBtn").onclick=function(){renderComments();openSheet("commentsSheet")};
+  $("markBtn").onclick=function(){renderToolbar();openSheet("markSheet")};
+  $("moreBtn").onclick=function(){renderThumbs();renderReaderBar();openSheet("moreSheet")};
+  $("bookmarkTopBtn").onclick=function(){$("bookmarkBtn").click()};
+  $("detailsPickBtn").onclick=function(){$("fileInput").click()};
+  $("morePickBtn").onclick=function(){closeSheets();$("fileInput").click()};
+  $("detailsBlankBtn").onclick=function(){addBlankPage()};
+  $("verseBtn2").onclick=function(){closeSheets();openVersePanel(true)};
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape"){closeSheets();return}
+    if(view!=="reader")return;
+    var tag=(ev.target&&ev.target.tagName)||"";
+    if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
+    if(ev.key==="ArrowRight")goToPage(cur().pageIdx+1);
+    if(ev.key==="ArrowLeft")goToPage(cur().pageIdx-1);
+  });
+  bindReaderGestures();bindDetailsSwipe();
+}
+/* Swipe left/right, tap edges/centre, long-press comment, pinch zoom. */
+function bindReaderGestures(){
+  var wrap=$("viewerWrap"),pointers={},start=null,pinch=null,longTimer=null,suppressTap=false;
+  function pts(){return Object.keys(pointers).map(function(k){return pointers[k]})}
+  function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+  wrap.addEventListener("pointerdown",function(ev){
+    pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+    var list=pts();
+    if(list.length===2){
+      clearTimeout(longTimer);
+      if(drawing){drawing=null;drawAnnotations()}
+      pinch={d:dist(list[0],list[1]),zoom:zoom};
+      start=null;suppressTap=true;
+      ev.preventDefault();ev.stopPropagation();
+      return;
+    }
+    if(view!=="reader"||readMode!=="single"||tool!=="hand")return;
+    if(ev.target.closest&&ev.target.closest(".pin,button,.drop"))return;
+    start={x:ev.clientX,y:ev.clientY,t:Date.now(),
+      sl:wrap.scrollLeft,st:wrap.scrollTop,id:ev.pointerId};
+    suppressTap=false;
+    clearTimeout(longTimer);
+    longTimer=setTimeout(function(){
+      if(!start||!curPage())return;
+      var pt=relPos({clientX:start.x,clientY:start.y});
+      pendingPin={pageId:curPage().id,x:pt[0],y:pt[1]};editingComment=null;
+      suppressTap=true;start=null;
+      if(navigator.vibrate)navigator.vibrate(30);
+      renderPins();openComposer(null);
+    },560);
+  },true);
+  wrap.addEventListener("pointermove",function(ev){
+    if(pointers[ev.pointerId])pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
+    var list=pts();
+    if(pinch&&list.length>=2){
+      ev.preventDefault();ev.stopPropagation();
+      if(!zoomLocked&&pinch.d>0){
+        zoom=Math.min(2.5,Math.max(0.5,pinch.zoom*dist(list[0],list[1])/pinch.d));
+        renderPage();
+      }
+      return;
+    }
+    if(!start||ev.pointerId!==start.id)return;
+    var dx=ev.clientX-start.x,dy=ev.clientY-start.y;
+    if(Math.hypot(dx,dy)>12)clearTimeout(longTimer);
+    if(zoom>1.05){wrap.scrollLeft=start.sl-dx;wrap.scrollTop=start.st-dy}
+  },true);
+  function end(ev){
+    var wasPinch=!!pinch;
+    delete pointers[ev.pointerId];
+    if(wasPinch){
+      if(pts().length<2){pinch=null;scheduleSave()}
+      start=null;return;
+    }
+    clearTimeout(longTimer);
+    if(!start||ev.pointerId!==start.id||suppressTap){start=null;return}
+    var dx=ev.clientX-start.x,dy=ev.clientY-start.y,dt=Date.now()-start.t;
+    start=null;
+    if(view!=="reader"||readMode!=="single"||tool!=="hand")return;
+    if(zoom<=1.05&&Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4){
+      goToPage(cur().pageIdx+(dx<0?1:-1));return;
+    }
+    if(Math.hypot(dx,dy)<14&&dt<450){
+      var r=wrap.getBoundingClientRect(),ratio=(ev.clientX-r.left)/r.width;
+      if(ratio<0.22)goToPage(cur().pageIdx-1);
+      else if(ratio>0.78)goToPage(cur().pageIdx+1);
+      else showChrome(!chromeVisible);
+    }
+  }
+  wrap.addEventListener("pointerup",end,true);
+  wrap.addEventListener("pointercancel",function(ev){
+    delete pointers[ev.pointerId];clearTimeout(longTimer);start=null;pinch=null;
+  },true);
+}
+function bindDetailsSwipe(){
+  var el=$("detailsView"),sx=0,sy=0,active=false;
+  el.addEventListener("pointerdown",function(ev){
+    if(ev.target.closest&&ev.target.closest("input,textarea,select,button,summary"))return;
+    sx=ev.clientX;sy=ev.clientY;active=true;
+  });
+  el.addEventListener("pointerup",function(ev){
+    if(!active)return;active=false;
+    var dx=ev.clientX-sx,dy=ev.clientY-sy;
+    if(dx<-70&&Math.abs(dx)>Math.abs(dy)*1.4&&cur().pages.length){
+      tool="hand";renderToolbar();showView("reader");
+    }
+  });
+}
+
+/* ---------------- native (APK) email-attachment import ----------------
+   Contract for the Android shell (v1.1.0):
+   - Intent filters: ACTION_VIEW / ACTION_SEND / ACTION_SEND_MULTIPLE
+     for application/pdf and image/*; copy each content URI into
+     app-private storage immediately (permission may expire).
+   - Expose ONE of:
+       window.AssignmentCheckerNativeImport.getPendingImport()
+       window.AssignmentCheckerNative.getPendingImport()
+       window.AndroidBridge.getPendingImport()
+     returning (or resolving to) an object or JSON string:
+       {id:"<unique import id>", files:[
+         {name:"Anu Thomas - Luke 15.pdf", mimeType:"application/pdf",
+          dataBase64:"..."}                       // small files, OR
+         {name:"...", mimeType:"application/pdf", chunkCount:12}
+           + bridge.getPendingImportChunk(id,fileIndex,chunkIndex)
+             -> base64 string (<=512KB chunks recommended), OR
+         {name:"...", mimeType:"application/pdf",
+          url:"https://appassets.../import/1.pdf"} // synthetic origin
+       ]}
+   - Or set window.__assignmentCheckerPendingImport to that object
+     before load, or dispatch:
+       window.dispatchEvent(new CustomEvent(
+         "assignmentchecker:nativeimport",{detail:payload}))
+     (detail may be omitted; the page then polls getPendingImport()).
+   - After a successful/duplicate import the page calls
+     bridge.clearPendingImport(id) if present. The import id is
+     remembered in the saved library, so reload/resume never
+     duplicates the assignment. */
+var importedIds=[];
+function nativeImportBridge(){
+  var cands=[window.AssignmentCheckerNativeImport,window.AssignmentCheckerNative,
+    window.AndroidBridge];
+  for(var i=0;i<cands.length;i++)
+    if(cands[i]&&(typeof cands[i].getPendingImport==="function"||
+       typeof cands[i].getPendingImportChunk==="function"))return cands[i];
+  return null;
+}
+function base64ToFile(b64,name,type){
+  var bin=atob(String(b64).replace(/\s/g,"")),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new File([bytes],name,{type:type||"application/octet-stream"});
+}
+function guessFromFilename(name){
+  var base=String(name||"").replace(/\.[a-z0-9]+$/i,"").replace(/[_]+/g," ").trim();
+  if(!base||/^(assignment|document|scan|scanned|file|untitled|img|image|photo|whatsapp.*|download.*)$/i.test(base)||
+     /^\d+$/.test(base))return{};
+  var parts=base.split(/\s+-\s+/);
+  if(parts.length>=2){
+    var who=parts[0].trim(),rest=parts.slice(1).join(" - ").trim();
+    if(/^[A-Za-z\u0D00-\u0D7F. ]{3,40}$/.test(who)&&who.split(/\s+/).length<=4&&rest)
+      return{student:who,title:rest};
+  }
+  return{title:base};
+}
+function resolveImportFile(meta,index,importId,bridge){
+  var name=meta.name||("import-"+(index+1)+".pdf");
+  var type=meta.mimeType||meta.type||(/\.pdf$/i.test(name)?"application/pdf":"");
+  if(meta.dataBase64)return Promise.resolve(base64ToFile(meta.dataBase64,name,type));
+  if(Array.isArray(meta.dataBase64Chunks))
+    return Promise.resolve(base64ToFile(meta.dataBase64Chunks.join(""),name,type));
+  if(meta.url)return fetch(meta.url).then(function(r){
+    if(!r.ok)throw new Error("import fetch "+r.status);
+    return r.blob()}).then(function(b){return new File([b],name,{type:type||b.type})});
+  if(meta.chunkCount&&bridge&&typeof bridge.getPendingImportChunk==="function"){
+    var chunks=[],chain=Promise.resolve();
+    for(var c=0;c<meta.chunkCount;c++)(function(c){
+      chain=chain.then(function(){
+        return Promise.resolve(bridge.getPendingImportChunk(importId,index,c))
+          .then(function(part){chunks[c]=String(part||"")});
+      });
+    })(c);
+    return chain.then(function(){return base64ToFile(chunks.join(""),name,type)});
+  }
+  return Promise.reject(new Error("No data for imported file "+name));
+}
+var nativeImportBusy=false;
+function checkNativeImport(detail){
+  if(nativeImportBusy)return;
+  var bridge=nativeImportBridge();
+  var payload=detail||window.__assignmentCheckerPendingImport||null;
+  var get=payload?Promise.resolve(payload):
+    (bridge&&typeof bridge.getPendingImport==="function"?
+      Promise.resolve().then(function(){return bridge.getPendingImport()}):
+      Promise.resolve(null));
+  get.then(function(data){
+    if(typeof data==="string"){try{data=JSON.parse(data)}catch(e){data=null}}
+    if(!data||!Array.isArray(data.files)||!data.files.length)return;
+    var importId=String(data.id||"");
+    function clearPending(){
+      try{if(bridge&&typeof bridge.clearPendingImport==="function")
+        bridge.clearPendingImport(importId)}catch(e){}
+      try{if(window.__assignmentCheckerPendingImport===data)
+        window.__assignmentCheckerPendingImport=null}catch(e){}
+    }
+    if(importId&&importedIds.indexOf(importId)>=0){
+      var existing=assignments.filter(function(a){return a.importId===importId})[0];
+      clearPending();
+      if(existing)openAssignment(existing.id);
+      return;
+    }
+    nativeImportBusy=true;
+    var files=[],chain=Promise.resolve();
+    data.files.forEach(function(meta,i){
+      chain=chain.then(function(){
+        return resolveImportFile(meta,i,importId,bridge)
+          .then(function(f){files.push(f)});
+      });
+    });
+    return chain.then(function(){
+      var a=isPristine(cur())?cur():newAssignment();
+      if(assignments.indexOf(a)<0)assignments.push(a);
+      currentId=a.id;
+      a.importId=importId||a.importId||"";
+      var guess=guessFromFilename(files[0]&&files[0].name);
+      if(guess.student&&!a.student)a.student=guess.student;
+      if(guess.title&&!a.title)a.title=guess.title;
+      a.status="pending";
+      syncDetails();renderAll();showView("details");
+      return handleFiles(files,{stayDetails:true}).then(function(ok){
+        if(importId&&importedIds.indexOf(importId)<0){
+          importedIds.push(importId);
+          if(importedIds.length>50)importedIds=importedIds.slice(-50);
+        }
+        a.pageIdx=0;a.status="pending";
+        syncDetails();renderAll();showView("details");
+        lastSavedJson="";saveNow();
+        clearPending();
+        toast(uiLang==="ml"?
+          "അസൈൻമെന്റ് ഇറക്കുമതി ചെയ്തു ✓ വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ പരിശോധിക്കുക":
+          "Assignment imported ✓ Check the student details, then swipe the pages");
+        if(!ok)toast(uiLang==="ml"?"ചില ഫയലുകൾ വായിക്കാനായില്ല":"Some imported files could not be read");
+      });
+    }).catch(function(e){
+      toast("Import failed: "+(e.message||e));
+    }).then(function(){nativeImportBusy=false});
+  }).catch(function(){});
+}
+
 /* ---------------- init ---------------- */
 function init(){
   fillTranslations();
@@ -2561,16 +3064,15 @@ function initRest(restored){
   BOOKDATA.forEach(function(b){bookOptions.push(b.ml+" ");bookOptions.push(b.en+" ")});
   $("bookList").innerHTML=bookOptions.map(function(b){
     return '<option value="'+esc(b)+'">'}).join("");
-  bindDetails();bindDrawing();bindComments();bindVerse();renderToolbar();
-  applyI18n();syncDetails();setWriteLang(qcLang);renderAll();
+  bindDetails();bindDrawing();bindComments();bindVerse();bindSimpleUI();renderToolbar();
+  applyI18n();updateSimpleLabels();syncDetails();setWriteLang(qcLang);renderAll();
+  showView("home");
   if(restored)setSaveStatus(uiLang==="ml"?
-    "✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ലൈബ്രറി തിരിച്ചെടുത്തു — നിർത്തിയ പേജിൽ നിന്ന് തുടരാം":
-    "✓ Saved on this device • library restored — resume where you stopped");
-  $("resumeBtn").onclick=function(){
-    switchTo(currentId);
-    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
-    toast(uiLang==="ml"?"നിർത്തിയിടത്ത് നിന്ന് തുടരുന്നു ▶":"Resumed where you stopped ▶");
-  };
+    "✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ലൈബ്രറി തിരിച്ചെടുത്തു":
+    "✓ Saved on this tab • library restored");
+  window.addEventListener("assignmentchecker:nativeimport",function(ev){
+    checkNativeImport(ev.detail)});
+  checkNativeImport();
   /* Draft backup file: export / import the whole library as JSON
      (page images included; the original PDF file itself is not). */
   $("backupBtn").onclick=function(){
@@ -2579,13 +3081,13 @@ function initRest(restored){
     downloadBlob(new Blob([json],{type:"application/json"}),name);
     toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ ഡൗൺലോഡ് ചെയ്തു ✓":"Backup file downloaded ✓");
   };
-  var pendingImport=null;
+  var pendingBackup=null;
   $("restoreBtn").onclick=function(){
-    if(pendingImport){
-      var data=pendingImport;pendingImport=null;
+    if(pendingBackup){
+      var data=pendingBackup;pendingBackup=null;
       this.innerHTML="⬆ <span>"+esc(t("restoreDrafts"))+"</span>";
       if(applySaved(data)){
-        lastSavedJson="";syncDetails();setWriteLang(qcLang);renderAll();saveNow();
+        lastSavedJson="";syncDetails();setWriteLang(qcLang);renderAll();showView("home");saveNow();
         toast(uiLang==="ml"?"ബാക്കപ്പ് തിരിച്ചെടുത്തു ✓":"Backup restored ✓");
       }else toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ ശരിയല്ല":"That backup file is not valid");
       return;
@@ -2599,7 +3101,7 @@ function initRest(restored){
       var data=JSON.parse(text);
       if(!data||!Array.isArray(data.assignments)||!data.assignments.length)
         throw new Error("invalid");
-      pendingImport=data;
+      pendingBackup=data;
       $("restoreBtn").textContent=uiLang==="ml"?
         "⚠ നിലവിലെ ലൈബ്രറി മാറ്റാൻ വീണ്ടും തൊടുക":"⚠ Tap again to replace current library";
       toast(uiLang==="ml"?"ബാക്കപ്പ് തയ്യാറാണ് — ഉറപ്പാക്കാൻ Restore വീണ്ടും തൊടുക":
@@ -2626,12 +3128,12 @@ function initRest(restored){
     lastSavedJson="";assignments=[newAssignment()];currentId=assignments[0].id;
     libFilter="all";libSearch="";$("libSearch").value="";
     this.innerHTML="🗑 <span>"+esc(t("clearLibrary"))+"</span>";
-    switchTo(currentId);
+    importedIds=[];switchTo(currentId,"home");
     setSaveStatus(uiLang==="ml"?"സൂക്ഷിച്ച ലൈബ്രറി ഈ ടാബിൽ നിന്ന് മായ്ച്ചു":"Saved library erased from this tab");
   };
   /* Reader controls */
   document.querySelectorAll("[data-readmode]").forEach(function(b){b.onclick=function(){
-    readMode=b.getAttribute("data-readmode");renderReaderBar();renderPage();scheduleSave();
+    readMode=b.getAttribute("data-readmode");closeSheets();renderReaderBar();renderPage();scheduleSave();
     if(readMode==="scroll")toast(uiLang==="ml"?
       "എല്ലാ പേജുകളും സ്ക്രോൾ ചെയ്യാം — തിരുത്താൻ ഒരു പേജിൽ തൊടുക":
       "Scroll through all pages — tap a page to mark it");
@@ -2675,17 +3177,18 @@ function initRest(restored){
   window.addEventListener("pagehide",saveNow);
   document.addEventListener("visibilitychange",function(){
     if(document.visibilityState==="hidden")saveNow()});
-  $("uiEn").onclick=function(){uiLang="en";applyI18n();renderToolbar();renderAll()};
-  $("uiMl").onclick=function(){uiLang="ml";applyI18n();renderToolbar();renderAll()};
+  $("uiEn").onclick=function(){uiLang="en";applyI18n();updateSimpleLabels();renderToolbar();renderAll();scheduleSave()};
+  $("uiMl").onclick=function(){uiLang="ml";applyI18n();updateSimpleLabels();renderToolbar();renderAll();scheduleSave()};
   $("newBtn").onclick=function(){
-    var a=newAssignment();assignments.push(a);switchTo(a.id);
-    toast(uiLang==="ml"?"പുതിയ അസൈൻമെന്റ് ചേർത്തു":"New assignment added");
-    $("fStudent").focus();
+    var a=isPristine(cur())?cur():newAssignment();
+    if(assignments.indexOf(a)<0)assignments.push(a);
+    switchTo(a.id,"details");
+    setTimeout(function(){$("fStudent").focus()},80);
   };
   $("deleteAssignBtn").onclick=function(){
     if(assignments.length===1){assignments=[newAssignment()];currentId=assignments[0].id}
     else{assignments=assignments.filter(function(a){return a.id!==currentId});currentId=assignments[0].id}
-    switchTo(currentId);
+    switchTo(currentId,"home");
   };
   $("exportBtn").onclick=exportPdf;
   $("shareBtn").onclick=sharePdf;
@@ -2698,10 +3201,19 @@ function initRest(restored){
   ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){
     e.preventDefault();drop.classList.remove("drag")})});
   drop.addEventListener("drop",function(e){handleFiles(e.dataTransfer.files)});
+  ["readerView","detailsView"].forEach(function(id){
+    var el=$(id);
+    el.addEventListener("dragover",function(e){e.preventDefault()});
+    el.addEventListener("drop",function(e){
+      e.preventDefault();
+      if(e.dataTransfer&&e.dataTransfer.files.length)
+        handleFiles(e.dataTransfer.files,{stayDetails:view==="details"});
+    });
+  });
   document.querySelectorAll("#tabs .tab").forEach(function(b){b.onclick=function(){
     showTab(b.getAttribute("data-tab"))}});
-  $("prevPage").onclick=function(){goToPage(cur().pageIdx-1)};
-  $("nextPage").onclick=function(){goToPage(cur().pageIdx+1)};
+  $("prevPage").onclick=function(){closeSheets();goToPage(cur().pageIdx-1)};
+  $("nextPage").onclick=function(){closeSheets();goToPage(cur().pageIdx+1)};
   $("zoomIn").onclick=function(){if(zoomLocked)return;zoom=Math.min(2.5,zoom+0.25);renderPage();scheduleSave()};
   $("zoomOut").onclick=function(){if(zoomLocked)return;zoom=Math.max(0.5,zoom-0.25);renderPage();scheduleSave()};
   $("rotateBtn").onclick=rotatePage;
@@ -2733,7 +3245,8 @@ function initRest(restored){
   };
   var resizeTimer=null;
   window.addEventListener("resize",function(){
-    clearTimeout(resizeTimer);resizeTimer=setTimeout(renderPage,180)});
+    clearTimeout(resizeTimer);resizeTimer=setTimeout(function(){
+      if(view==="reader")renderPage()},180)});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
@@ -2743,7 +3256,10 @@ else init();
 /* Android APK adapter: routes the web app's AssignmentCheckerNative
    save/share hook through the native AndroidBridge chunked transfer,
    so Export saves to Download/AssignmentChecker and Share opens the
-   Android share sheet (WhatsApp/email). No-op in a normal browser. */
+   Android share sheet (WhatsApp/email). Email-attachment import is
+   exposed natively as AndroidBridge.getPendingImport() /
+   getPendingImportChunk() / clearPendingImport(), which the page's
+   nativeImportBridge() discovers. No-op in a normal browser. */
 (function(){
   if(!window.AndroidBridge||!AndroidBridge.isAndroidApp||!AndroidBridge.isAndroidApp())return;
   function send(name,b64,mime,action){
@@ -2763,18 +3279,20 @@ else init();
     shareFile:function(name,b64,mime){return send(name,b64,mime,"share");}
   };
   document.addEventListener("DOMContentLoaded",function(){
-    var f=document.querySelector("footer");
-    if(!f)return;
+    var host=document.querySelector("footer")||document.getElementById("homeView");
+    if(!host)return;
+    var wrap=document.createElement("div");
+    wrap.style.cssText="text-align:center;padding:18px 12px 28px;opacity:.75;font-size:13px";
     var b=document.createElement("button");
-    b.type="button";b.className="btn small";b.style.marginTop="10px";
+    b.type="button";b.className="btn small";
     b.textContent="\u27f3 Check for app updates";
     b.onclick=function(){if(AndroidBridge.checkForUpdates)AndroidBridge.checkForUpdates(true);};
-    f.appendChild(document.createElement("br"));
-    f.appendChild(b);
+    wrap.appendChild(b);
     var v=document.createElement("div");
     v.style.marginTop="6px";
     v.textContent="Assignment Checker Android v"+AndroidBridge.getAppVersion();
-    f.appendChild(v);
+    wrap.appendChild(v);
+    host.appendChild(wrap);
   });
 })();
 </script>
