@@ -75,7 +75,9 @@ Details first page -> assignment pages (swipe left/right) -> blank
 to jump back to its page/area). Comments: tap **Comment** (or
 long-press the page) and drag a finger over an area to box it, then
 write the comment with Gboard handwriting (Malayalam/English); a plain
-tap drops a numbered pin. The exported PDF is details page, annotated
+tap drops a numbered pin. In comment mode the **Comment** button turns
+red and a hint bar with **Cancel** shows; drag anywhere on the page
+(v1.2.1 fix for drag selection on the tablet). The exported PDF is details page, annotated
 pages with pins/area boxes, then the all-comments page(s).
 
 ## Updates

@@ -347,9 +347,20 @@ body:not([data-view="home"]) #homeBar{display:none}
  background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;pointer-events:none;white-space:nowrap}
 #readerView.chrome-hidden #pageLabel{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 #pinHint{position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:26;display:none;
- background:var(--red);color:#fff;font-weight:800;border-radius:16px;padding:9px 16px;box-shadow:var(--shadow);
- max-width:92vw;width:max-content;text-align:center;font-size:15px;line-height:1.35}
-#pinHint.show{display:block}
+ background:var(--red);color:#fff;font-weight:800;border-radius:16px;padding:9px 10px 9px 16px;box-shadow:var(--shadow);
+ max-width:94vw;width:max-content;text-align:center;font-size:15px;line-height:1.35;pointer-events:none;
+ align-items:center;gap:10px}
+#pinHint.show{display:flex}
+#pinHintCancel{pointer-events:auto;flex:none;border:2px solid #fff;background:#fff;color:#b91c1c;
+ border-radius:999px;padding:7px 14px;font-weight:800;min-height:40px;font-size:14px}
+#addCommentBtn.on{background:var(--red);border-color:var(--red);color:#fff;
+ box-shadow:0 0 0 3px rgba(200,30,30,.35)}
+#readerView.commenting #viewerWrap{touch-action:none;overscroll-behavior:none}
+#readerView.commenting #pageHolder,#readerView.commenting #overlay,
+#readerView.commenting .pin,#readerView.commenting .areabox{touch-action:none}
+#pins{position:absolute;inset:0;pointer-events:none;z-index:5}
+#pins .pin,#pins .areabox{pointer-events:auto}
+#readerView.commenting #pins .pin{pointer-events:none}
 #overlay.hand{touch-action:none;cursor:default}
 .pageholder.turn-next,.cp-card.turn-next{animation:turnNext .28s ease}
 .pageholder.turn-prev,.cp-card.turn-prev{animation:turnPrev .28s ease}
@@ -480,7 +491,7 @@ body:not([data-view="home"]) #homeBar{display:none}
     <button class="rbtn2" id="shareBtn" type="button" aria-label="Share corrected PDF">↗</button>
     <button class="rbtn2" id="moreBtn" type="button" aria-label="More">⋮</button>
   </div>
-  <div id="pinHint">▭ <span id="pinHintText">Drag over the area to comment — or tap for a pin</span></div>
+  <div id="pinHint" role="status"><span>▭ <span id="pinHintText">Drag over the area to comment — or tap for a pin</span></span><button id="pinHintCancel" type="button">✕ Cancel</button></div>
   <div class="viewerwrap" id="viewerWrap">
     <div class="empty" id="emptyState">
       <h3 data-i18n="emptyTitle">No page yet</h3>
@@ -1398,8 +1409,26 @@ var TOOLS=[
  {id:"tick",en:"Tick ✓",ml:"ടിക്ക് ✓"},{id:"cross",en:"Cross ✗",ml:"ക്രോസ് ✗"},
  {id:"pin",en:"Comment area",ml:"കമന്റ് ഏരിയ"},{id:"eraser",en:"Eraser",ml:"മായ്ക്കുക"}];
 var COLORS=[["#c81e1e","Red"],["#1d4ed8","Blue"],["#15803d","Green"],["#111827","Black"]];
+function syncCommentUI(){
+  var on=tool==="pin";
+  var rv=$("readerView");if(rv)rv.classList.toggle("commenting",on);
+  var btn=$("addCommentBtn");
+  if(btn){btn.classList.toggle("on",on);btn.setAttribute("aria-pressed",on?"true":"false")}
+  var hint=$("pinHint");
+  if(hint)hint.classList.toggle("show",
+    on&&view==="reader"&&!$("commentSheet").classList.contains("open"));
+  var cancel=$("pinHintCancel");
+  if(cancel)cancel.textContent="✕ "+(uiLang==="ml"?"റദ്ദാക്കുക":"Cancel");
+  var ov=$("overlay");if(ov)ov.className=tool==="hand"?"hand":"";
+}
+function exitCommentMode(){
+  if(drawing&&drawing.tool==="pin")drawing=null;
+  hideAreaPreview();
+  if(tool==="pin")tool="hand";
+  renderToolbar();
+}
 function renderToolbar(){
-  var rv=$("readerView");if(rv)rv.classList.toggle("commenting",tool==="pin");
+  syncCommentUI();
   var h=TOOLS.map(function(x){
     return '<button type="button" class="tool'+(tool===x.id?" on":"")+'" data-tool="'+x.id+'" title="'+esc(x.en)+'">'+
       ICONS[x.id]+'<span>'+esc(uiLang==="ml"?x.ml:x.en)+'</span></button>'}).join("");
@@ -1413,10 +1442,11 @@ function renderToolbar(){
   $("toolbar").innerHTML=h;
   $("toolbar").querySelectorAll("[data-tool]").forEach(function(b){b.onclick=function(){
     tool=b.getAttribute("data-tool");
-    if(tool==="pin"&&onCommentsPage())cur().pageIdx=cur().pages.length-1;
-    renderToolbar();$("overlay").className=tool==="hand"?"hand":"";
-    closeSheets();showChrome(true);renderPage();
-    $("pinHint").classList.toggle("show",tool==="pin");
+    if(tool==="pin"){
+      if(onCommentsPage())cur().pageIdx=cur().pages.length-1;
+      readMode="single";renderReaderBar();
+    }
+    closeSheets();showChrome(true);renderPage();renderToolbar();
     if(tool==="pin")toast(uiLang==="ml"?"കമന്റ് ചെയ്യേണ്ട ഭാഗത്ത് വിരൽ വലിക്കുക":"Drag over the area to comment");
     scheduleSave();
   }});
@@ -1755,52 +1785,98 @@ function finishAreaDrag(drag){
   var p=curPage();if(!p)return;
   var rect=rectFromPoints(drag.start,drag.current);
   var r=$("overlay").getBoundingClientRect();
-  /* A real drag selects an area; a tap / tiny movement falls
-     back to the existing point pin. */
-  if(drag.moved&&rect.w*r.width>=26&&rect.h*r.height>=18){
+  var wPx=rect.w*r.width,hPx=rect.h*r.height;
+  /* Any real drag selects an area — including a mostly-horizontal
+     drag over one handwritten line, or a mostly-vertical one.
+     A thin dimension is expanded so the box stays visible.
+     Only a tap / tiny movement falls back to a point pin. */
+  if(drag.moved&&(wPx>=24||hPx>=24)){
+    var minW=34/Math.max(1,r.width),minH=38/Math.max(1,r.height);
+    if(rect.w<minW){rect.x=Math.max(0,Math.min(1-minW,rect.x-(minW-rect.w)/2));rect.w=minW}
+    if(rect.h<minH){rect.y=Math.max(0,Math.min(1-minH,rect.y-(minH-rect.h)/2));rect.h=minH}
     pendingPin={pageId:p.id,x:rect.x,y:rect.y,rect:rect};
   }else{
     pendingPin={pageId:p.id,x:drag.start[0],y:drag.start[1]};
   }
   editingComment=null;renderPins();openComposer(null);
 }
+function startAreaDrag(clientX,clientY,pointerId,source){
+  var pt=relPos({clientX:clientX,clientY:clientY});
+  drawing={tool:"pin",start:pt,current:pt,moved:false,
+    clientX:clientX,clientY:clientY,pointerId:pointerId,source:source||"pointer"};
+  showAreaPreview(rectFromPoints(pt,pt));
+  return drawing;
+}
+function moveAreaDrag(clientX,clientY){
+  if(!drawing||drawing.tool!=="pin")return;
+  var pt=relPos({clientX:clientX,clientY:clientY});
+  drawing.current=pt;
+  if(Math.hypot(clientX-drawing.clientX,clientY-drawing.clientY)>10)drawing.moved=true;
+  showAreaPreview(rectFromPoints(drawing.start,pt));
+}
 function bindDrawing(){
-  var ov=$("overlay");
-  ov.addEventListener("pointerdown",function(ev){
-    var p=curPage();if(!p||tool==="hand")return;
-    ev.preventDefault();ov.setPointerCapture(ev.pointerId);
+  var ov=$("overlay"),wrap=$("viewerWrap");
+  var lastPointerAt=0;
+  function capture(el,id){try{el.setPointerCapture(id)}catch(e){}}
+  function beginTool(ev){
+    var p=curPage();if(!p||tool==="hand")return false;
     var pt=relPos(ev);
-    if(tool==="pin"){
-      drawing={tool:"pin",start:pt,current:pt,moved:false,
-        clientX:ev.clientX,clientY:ev.clientY};
-      showAreaPreview(rectFromPoints(pt,pt));return;
-    }
+    if(tool==="pin"){startAreaDrag(ev.clientX,ev.clientY,ev.pointerId,"pointer");return true}
     pushUndo(p);
     if(tool==="tick"||tool==="cross"){
       p.annotations.push({type:"stamp",kind:tool,x:pt[0],y:pt[1],color:tool==="tick"?"#15803d":penColor});
-      drawAnnotations();return;
+      drawAnnotations();drawing=null;return true;
     }
-    if(tool==="eraser"){drawing={tool:tool};eraseAt(p,pt);drawAnnotations();return}
-    if(tool==="line"){drawing={tool:tool,preview:{type:"line",p1:pt,p2:pt,color:penColor}};return}
-    drawing={tool:tool,preview:{type:"stroke",tool:tool,
+    if(tool==="eraser"){drawing={tool:tool,pointerId:ev.pointerId};eraseAt(p,pt);drawAnnotations();return true}
+    if(tool==="line"){drawing={tool:tool,pointerId:ev.pointerId,preview:{type:"line",p1:pt,p2:pt,color:penColor}};return true}
+    drawing={tool:tool,pointerId:ev.pointerId,preview:{type:"stroke",tool:tool,
       color:tool==="highlight"?"#facc15":penColor,points:[pt]}};
-    drawAnnotations();
+    drawAnnotations();return true;
+  }
+  /* Primary path: pointerdown on the page overlay. Drawing state is
+     set BEFORE setPointerCapture, and capture is guarded — a capture
+     failure in a WebView must never kill the gesture. */
+  ov.addEventListener("pointerdown",function(ev){
+    if(drawing)return;
+    lastPointerAt=Date.now();
+    if(beginTool(ev)){ev.preventDefault();capture(ov,ev.pointerId)}
   });
-  ov.addEventListener("pointermove",function(ev){
-    if(!drawing)return;var p=curPage(),pt=relPos(ev);
-    if(drawing.tool==="pin"){
-      drawing.current=pt;
-      if(Math.hypot(ev.clientX-drawing.clientX,ev.clientY-drawing.clientY)>14)drawing.moved=true;
-      showAreaPreview(rectFromPoints(drawing.start,pt));return;
-    }
+  /* Fallback: in Comment mode a drag may start anywhere in the reader
+     (page margin, over an existing pin/box, under the hint banner) —
+     coordinates are clamped to the page. */
+  wrap.addEventListener("pointerdown",function(ev){
+    if(drawing||tool!=="pin"||view!=="reader"||readMode!=="single")return;
+    if(onCommentsPage()||!curPage())return;
+    if(ev.target.closest&&ev.target.closest("button,.drop,#commentsPage,#continuous"))return;
+    lastPointerAt=Date.now();
+    startAreaDrag(ev.clientX,ev.clientY,ev.pointerId,"pointer");
+    ev.preventDefault();capture(wrap,ev.pointerId);
+  });
+  /* Move/up/cancel are tracked on window so the drag survives the
+     finger leaving the canvas, pointer capture failing, or the
+     long-press path retargeting the gesture mid-flight. */
+  window.addEventListener("pointermove",function(ev){
+    if(!drawing)return;
+    if(drawing.pointerId!=null&&ev.pointerId!==drawing.pointerId)return;
+    var p=curPage(),pt=relPos(ev);
+    if(drawing.tool==="pin"){ev.preventDefault();moveAreaDrag(ev.clientX,ev.clientY);return}
+    if(!p)return;
     if(drawing.tool==="eraser"){if(eraseAt(p,pt))drawAnnotations();return}
     if(drawing.tool==="line")drawing.preview.p2=pt;
-    else drawing.preview.points.push(pt);
+    else if(drawing.preview)drawing.preview.points.push(pt);
     drawAnnotations();
-  });
-  function finish(){
-    if(!drawing)return;var p=curPage();
-    if(drawing.tool==="pin"){var drag=drawing;drawing=null;finishAreaDrag(drag);return}
+  },{passive:false});
+  function finishPointer(ev,cancelled){
+    if(!drawing||drawing.source==="touch")return;
+    if(drawing.pointerId!=null&&ev.pointerId!==drawing.pointerId)return;
+    var p=curPage();
+    if(drawing.tool==="pin"){
+      /* Android WebView often fires pointercancel when it takes over
+         a gesture. Never throw the selection away: finish with the
+         last known point (a moved drag still opens the comment box). */
+      if(!cancelled&&typeof ev.clientX==="number")moveAreaDrag(ev.clientX,ev.clientY);
+      var drag=drawing;drawing=null;finishAreaDrag(drag);return;
+    }
     if(drawing.preview&&p){
       if(drawing.tool!=="line"||Math.hypot(drawing.preview.p2[0]-drawing.preview.p1[0],
           drawing.preview.p2[1]-drawing.preview.p1[1])>0.005)
@@ -1808,10 +1884,43 @@ function bindDrawing(){
     }
     drawing=null;drawAnnotations();
   }
-  ov.addEventListener("pointerup",finish);
-  ov.addEventListener("pointercancel",function(){
-    if(drawing&&drawing.tool==="pin"){drawing=null;hideAreaPreview();return}
-    finish();
+  window.addEventListener("pointerup",function(ev){finishPointer(ev,false)});
+  window.addEventListener("pointercancel",function(ev){finishPointer(ev,true)});
+  /* Touch fallback for WebViews with broken/absent Pointer Events.
+     Ignored when a pointer gesture is (or just was) handling it, so
+     a normal Android touch is never processed twice. */
+  wrap.addEventListener("touchstart",function(ev){
+    if(tool!=="pin"||view!=="reader"||readMode!=="single")return;
+    if(onCommentsPage()||!curPage()||drawing)return;
+    if(Date.now()-lastPointerAt<800)return;
+    if(ev.target.closest&&ev.target.closest("button,.drop,#commentsPage,#continuous"))return;
+    var t=ev.changedTouches[0];if(!t)return;
+    ev.preventDefault();
+    startAreaDrag(t.clientX,t.clientY,t.identifier,"touch");
+  },{passive:false});
+  wrap.addEventListener("touchmove",function(ev){
+    if(!drawing||drawing.source!=="touch")return;
+    var t=null;
+    for(var i=0;i<ev.changedTouches.length;i++)
+      if(ev.changedTouches[i].identifier===drawing.pointerId)t=ev.changedTouches[i];
+    if(!t)return;
+    ev.preventDefault();moveAreaDrag(t.clientX,t.clientY);
+  },{passive:false});
+  function finishTouch(ev){
+    if(!drawing||drawing.source!=="touch")return;
+    var t=null;
+    for(var i=0;i<ev.changedTouches.length;i++)
+      if(ev.changedTouches[i].identifier===drawing.pointerId)t=ev.changedTouches[i];
+    if(!t)return;
+    ev.preventDefault();
+    if(ev.type==="touchend")moveAreaDrag(t.clientX,t.clientY);
+    var drag=drawing;drawing=null;finishAreaDrag(drag);
+  }
+  wrap.addEventListener("touchend",finishTouch,{passive:false});
+  wrap.addEventListener("touchcancel",finishTouch,{passive:false});
+  /* Long-press must not raise the Android callout / context menu. */
+  wrap.addEventListener("contextmenu",function(ev){
+    if(ev.target.closest&&ev.target.closest("#pageHolder"))ev.preventDefault();
   });
 }
 function rotatePage(){
@@ -3092,25 +3201,28 @@ function startCommentPin(){
     toast(uiLang==="ml"?"ആദ്യം PDF / ഫോട്ടോകൾ ചേർക്കുക":"Add the PDF / photos first");
     showView("details");return;
   }
+  if(tool==="pin"&&view==="reader"){exitCommentMode();return}
   closeSheets();showView("reader");
   if(onCommentsPage())cur().pageIdx=cur().pages.length-1;
   readMode="single";tool="pin";renderReaderBar();renderPage();renderToolbar();
-  showChrome(true);$("pinHint").classList.add("show");
+  showChrome(true);syncCommentUI();
+}
+function dismissSheets(){
+  if($("commentSheet").classList.contains("open")&&editingComment===null&&pendingPin){
+    pendingPin=null;tool="hand";renderToolbar();renderPins();
+  }
+  closeSheets();syncCommentUI();
 }
 function bindSimpleUI(){
   updateSimpleLabels();
   $("homeMenuBtn").onclick=function(){openSheet("homeMenuSheet")};
-  $("sheetBackdrop").onclick=closeSheets;
+  $("sheetBackdrop").onclick=dismissSheets;
+  $("pinHintCancel").onclick=function(){exitCommentMode()};
   document.querySelectorAll("[data-close-sheet]").forEach(function(b){
-    b.onclick=function(){
-      if(b.closest&&b.closest("#commentSheet")&&editingComment===null&&pendingPin){
-        pendingPin=null;tool="hand";renderToolbar();renderPins();
-      }
-      closeSheets();
-    }});
+    b.onclick=dismissSheets});
   $("backBtn").onclick=function(){saveNow();showView("home")};
   $("detailsBackBtn").onclick=function(){saveNow();showView("home")};
-  $("detailsBtn").onclick=function(){$("pinHint").classList.remove("show");showView("details")};
+  $("detailsBtn").onclick=function(){exitCommentMode();showView("details")};
   $("pagesBtn").onclick=function(){
     if(cur().pages.length){tool="hand";renderToolbar();showView("reader")}
     else $("fileInput").click();
@@ -3126,7 +3238,7 @@ function bindSimpleUI(){
   $("detailsBlankBtn").onclick=function(){addBlankPage()};
   $("verseBtn2").onclick=function(){closeSheets();openVersePanel(true)};
   document.addEventListener("keydown",function(ev){
-    if(ev.key==="Escape"){closeSheets();return}
+    if(ev.key==="Escape"){if(tool==="pin"&&!$("commentSheet").classList.contains("open"))exitCommentMode();else dismissSheets();return}
     if(view!=="reader")return;
     var tag=(ev.target&&ev.target.tagName)||"";
     if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
@@ -3143,6 +3255,8 @@ function bindReaderGestures(){
   wrap.addEventListener("pointerdown",function(ev){
     pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
     var list=pts();
+    /* A resting palm / second finger must not kill an area drag. */
+    if(drawing&&drawing.tool==="pin")return;
     if(list.length===2){
       clearTimeout(longTimer);
       if(drawing){drawing=null;hideAreaPreview();drawAnnotations()}
@@ -3165,17 +3279,15 @@ function bindReaderGestures(){
     /* Long-press, then keep dragging to select the comment area;
        lifting without dragging falls back to a point pin. */
     if(start.onPage&&!start.areaId)longTimer=setTimeout(function(){
-      if(!start||!curPage())return;
-      var pt=relPos({clientX:start.x,clientY:start.y});
-      tool="pin";renderToolbar();showChrome(true);
-      $("pinHint").classList.add("show");
-      drawing={tool:"pin",start:pt,current:pt,moved:false,
-        clientX:start.x,clientY:start.y};
+      if(!start||!curPage()||drawing)return;
+      tool="pin";renderToolbar();showChrome(true);syncCommentUI();
+      /* Keep dragging without lifting: the window-level move/up
+         handlers in bindDrawing now own this gesture. */
+      startAreaDrag(start.cx||start.x,start.cy||start.y,start.id,"pointer");
       try{$("overlay").setPointerCapture(start.id)}catch(e){}
       suppressTap=true;start=null;
       if(navigator.vibrate)navigator.vibrate(30);
-      showAreaPreview(rectFromPoints(pt,pt));
-    },560);
+    },450);
   },true);
   wrap.addEventListener("pointermove",function(ev){
     if(pointers[ev.pointerId])pointers[ev.pointerId]={x:ev.clientX,y:ev.clientY};
@@ -3189,8 +3301,9 @@ function bindReaderGestures(){
       return;
     }
     if(!start||ev.pointerId!==start.id)return;
+    start.cx=ev.clientX;start.cy=ev.clientY;
     var dx=ev.clientX-start.x,dy=ev.clientY-start.y;
-    if(Math.hypot(dx,dy)>12)clearTimeout(longTimer);
+    if(Math.hypot(dx,dy)>26)clearTimeout(longTimer);
     if(zoom>1.05&&!onCommentsPage()){wrap.scrollLeft=start.sl-dx;wrap.scrollTop=start.st-dy}
   },true);
   function end(ev){
