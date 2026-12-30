@@ -468,6 +468,31 @@ body:not([data-view="home"]) #homeBar{display:none}
 @media(max-width:560px){.cp-card{padding:24px 18px 34px}.cp-card h2{font-size:24px}}
 @media print{#homeBar,#homeView,#detailsView,.chrome,#pageLabel{display:none!important}
  #readerView{position:static;height:auto}#viewerWrap{position:static;overflow:visible;background:#fff;padding:0}}
+/* duplicate warning + delete */
+.bookwrap{position:relative;display:flex}
+.bookwrap .bookcard{flex:1;width:100%}
+.cardmenu{position:absolute;top:8px;right:8px;z-index:2;width:44px;height:44px;min-height:44px;
+ border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+ font-size:22px;font-weight:800;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.pill.duplicate{background:var(--red-soft);color:var(--red)}
+#modalBackdrop{position:fixed;inset:0;background:rgba(10,20,15,.55);z-index:95;display:none;
+ align-items:center;justify-content:center;padding:18px}
+#modalBackdrop.open{display:flex}
+#modalCard{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.4);
+ width:min(480px,100%);max-height:92dvh;overflow:auto;padding:22px}
+#modalCard h2{font-size:21px;margin-bottom:10px}
+#modalBody{font-size:15.5px;line-height:1.55}
+#modalBody .dupinfo{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+#modalBody .dupinfo b{display:block;font-size:16.5px}
+#modalBody .dupinfo span{color:var(--muted);font-size:13.5px}
+#modalBtns{display:flex;flex-direction:column;gap:9px;margin-top:18px}
+#modalBtns .btn{min-height:54px;font-size:16px;border-radius:13px;width:100%}
+#modalBtns .btn.danger-solid{background:var(--red);border-color:var(--red);color:#fff}
+#toast{pointer-events:none}
+#toast.hasundo{pointer-events:auto;display:flex;align-items:center;gap:14px}
+#toastUndo{display:none;border:0;background:transparent;color:inherit;font-weight:800;
+ text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:4px 2px;font-size:15px}
+#toast.hasundo #toastUndo{display:block}
 </style>
 </head>
 <body data-view="home">
@@ -736,6 +761,7 @@ body:not([data-view="home"]) #homeBar{display:none}
       <button class="btn primary" id="exportBtn" type="button">⬇ <span data-i18n="exportPdf">Export corrected PDF</span></button>
       <button class="btn" id="morePickBtn" type="button">📄 <span id="morePickText">Add PDF / photos</span></button>
       <button class="btn" id="verseBtn2" type="button">📖 <span class="ml">വാക്യങ്ങൾ</span> · Bible verses</button>
+      <button class="btn danger" id="moreDeleteBtn" type="button">🗑 <span id="moreDeleteText">Delete this assignment</span></button>
     </div>
     <div class="readerbar" id="readerBar" aria-label="Reading mode">
       <span class="rlabel">📖 <span data-i18n="reading">Reading</span></span>
@@ -794,7 +820,14 @@ body:not([data-view="home"]) #homeBar{display:none}
     <div id="verseResult" aria-live="polite"></div>
   </div>
 </section>
-<div id="toast" role="status"></div>
+<div id="modalBackdrop">
+  <div id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div id="modalBtns"></div>
+  </div>
+</div>
+<div id="toast" role="status"><span id="toastText"></span><button id="toastUndo" type="button">Undo</button></div>
 <script>
 (function(){
 "use strict";
@@ -923,6 +956,7 @@ function newAssignment(){
   return{id:uid(),student:"",course:"",date:new Date().toISOString().slice(0,10),subject:"",title:"",
     lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",marksGot:"",marksTotal:"",
     pages:[],pageIdx:0,updatedAt:Date.now(),rubric:rubric,qmarks:[],feedback:"",references:[],
+    pdfName:"",pdfBlob:null,importId:"",fingerprint:"",fileFingerprints:[],
     ai:{checks:{},level:"",evidence:"",include:false}};
 }
 var assignments=[newAssignment()],currentId=assignments[0].id;
@@ -976,6 +1010,8 @@ function serializeLibraryData(withImages,forBackup){
         title:a.title,lang:a.lang,status:a.status,translation:a.translation,marksGot:a.marksGot||"",marksTotal:a.marksTotal||"",
         translationOther:a.translationOther,pageIdx:a.pageIdx,updatedAt:a.updatedAt||0,
         pdfName:a.pdfName||"",importId:a.importId||"",
+        fingerprint:a.fingerprint||"",
+        fileFingerprints:Array.isArray(a.fileFingerprints)?a.fileFingerprints:[],
         rubric:a.rubric,qmarks:a.qmarks,feedback:a.feedback,references:a.references,ai:a.ai,
         pages:a.pages.map(function(pg){
           return{id:pg.id,w:pg.w,h:pg.h,name:pg.name,bookmark:!!pg.bookmark,
@@ -1082,6 +1118,11 @@ function applySaved(data){
      "feedback","pdfName","marksGot","marksTotal"].forEach(function(k){
       if(typeof a[k]==="string")base[k]=a[k]});
     base.importId=typeof a.importId==="string"?a.importId:"";
+    base.fingerprint=typeof a.fingerprint==="string"?a.fingerprint:"";
+    base.fileFingerprints=(Array.isArray(a.fileFingerprints)?a.fileFingerprints:[])
+      .filter(function(f){return f&&(f.sha||f.fnv)})
+      .map(function(f){return{sha:String(f.sha||""),fnv:String(f.fnv||""),
+        size:+f.size||0,name:String(f.name||"")}});
     base.lang=a.lang==="ml"?"ml":"en";
     base.status=["pending","checking","checked"].indexOf(a.status)>=0?a.status:"pending";
     base.updatedAt=+a.updatedAt||0;
@@ -1202,9 +1243,17 @@ function jumpToComment(id){
     document.querySelectorAll(".flash").forEach(function(el){el.classList.remove("flash")})},1750);
 }
 function allComments(){var out=[];cur().pages.forEach(function(p,pi){p.comments.forEach(function(c){out.push({c:c,page:pi})})});return out}
-var toastTimer=null;
-function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show");
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show")},3200)}
+var toastTimer=null,toastUndoFn=null;
+function toast(msg,onUndo){
+  var el=$("toast");$("toastText").textContent=msg;
+  toastUndoFn=typeof onUndo==="function"?onUndo:null;
+  el.classList.toggle("hasundo",!!toastUndoFn);
+  $("toastUndo").textContent=uiLang==="ml"?"പഴയപടിയാക്കുക":"Undo";
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.classList.remove("show");toastUndoFn=null},
+    toastUndoFn?7000:3200);
+}
 
 /* ---------------- queue & details ---------------- */
 function statusLabel(s){return uiLang==="ml"?{pending:"കാത്തിരിക്കുന്നു",checking:"പരിശോധിക്കുന്നു",checked:"പരിശോധിച്ചു"}[s]:
@@ -1231,6 +1280,7 @@ function renderQueue(){
           "No assignments yet.<br>Tap <b>＋ Add assignment</b> to start."))+'</div>';
     return;
   }
+  var dupIds=duplicateAssignmentIds();
   $("queue").innerHTML=list.map(function(a){
     var name=a.student||a.title||(uiLang==="ml"?"പേരില്ലാത്ത വിദ്യാർത്ഥി":"Unnamed student");
     var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
@@ -1244,16 +1294,21 @@ function renderQueue(){
       (a.pageIdx>=a.pages.length?(uiLang==="ml"?"▶ 💬 എല്ലാ അഭിപ്രായങ്ങളും":"▶ 💬 All comments"):
       ((uiLang==="ml"?"▶ പേജ് ":"▶ Page ")+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length)):
       (uiLang==="ml"?"▶ വിവരങ്ങൾ ചേർക്കുക":"▶ Add details / pages");
-    return '<button type="button" class="bookcard" data-q="'+esc(a.id)+'">'+
+    return '<div class="bookwrap"><button type="button" class="bookcard" data-q="'+esc(a.id)+'">'+
       '<span class="coverwrap">'+cover+'</span><span class="bookmeta"><b>'+esc(name)+
-      ' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+'</span></b>'+
+      ' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+'</span>'+
+      (dupIds[a.id]?' <span class="pill duplicate">⚠ '+(uiLang==="ml"?"ഡ്യൂപ്ലിക്കേറ്റ്":"Duplicate")+'</span>':"")+'</b>'+
       (sub?'<span class="subline">'+esc(sub)+'</span>':"")+
       '<span class="progressline"><i style="width:'+pct+'%"></i></span>'+
       '<span class="resume">'+resume+
-      (comments?(" · 💬 "+comments):"")+(marks?(" · "+esc(marks)):"")+'</span></span></button>';
+      (comments?(" · 💬 "+comments):"")+(marks?(" · "+esc(marks)):"")+'</span></span></button>'+
+      '<button type="button" class="cardmenu" data-cardmenu="'+esc(a.id)+'" aria-label="'+
+      (uiLang==="ml"?"അസൈൻമെന്റ് മെനു":"Assignment menu")+'">⋮</button></div>';
   }).join("");
   $("queue").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){
     openAssignment(b.getAttribute("data-q"))}});
+  $("queue").querySelectorAll("[data-cardmenu]").forEach(function(b){b.onclick=function(ev){
+    ev.stopPropagation();openCardMenu(b.getAttribute("data-cardmenu"))}});
 }
 function fillTranslations(){
   $("fTrans").innerHTML=TRANSLATIONS.map(function(g){
@@ -1361,7 +1416,45 @@ function loadPdf(file){
 function handleFiles(files,opts){
   opts=opts||{};
   var list=Array.prototype.slice.call(files||[]);
-  if(!list.length)return Promise.resolve(false);
+  if(!list.length)return Promise.resolve({ok:false,added:false});
+  /* Fingerprint first, warn on duplicates, only then import.
+     Covers picker, drag/drop and native email/Open-with/Share. */
+  var fpPromise=opts.fingerprints?Promise.resolve(opts.fingerprints):
+    Promise.all(list.map(function(f){return fingerprintBlob(f,f.name)}));
+  return fpPromise.then(function(fps){
+    /* Same file picked twice in one batch: keep one copy. */
+    var seenFp={},deduped=[],keptFps=[];
+    list.forEach(function(f,i){
+      var fp=fps[i];
+      var key=fp?(fp.sha||fp.fnv)+":"+(fp.size||0):"";
+      if(key&&seenFp[key])return;
+      if(key)seenFp[key]=true;
+      deduped.push(f);if(fp)keptFps.push(fp);
+    });
+    if(deduped.length<list.length)
+      toast(L("Same file was selected twice — added once",
+        "അതേ ഫയൽ രണ്ടുതവണ തിരഞ്ഞെടുത്തു — ഒരിക്കൽ ചേർത്തു"));
+    list=deduped;fps=keptFps;
+    var dupCheck=opts.allowDuplicate?Promise.resolve(null):
+      findDuplicate(list,fps);
+    return dupCheck.then(function(dup){
+      if(!dup)return importFilesNow(list,fps,opts);
+      return askDuplicate(dup,dup.assignment.id===currentId).then(function(choice){
+        if(choice==="open"){
+          openAssignment(dup.assignment.id);
+          return{ok:true,added:false,duplicate:true,choice:"open",
+            existingId:dup.assignment.id};
+        }
+        if(choice==="add")
+          return importFilesNow(list,fps,opts).then(function(res){
+            res.duplicate=true;res.choice="add";return res});
+        return{ok:false,added:false,duplicate:true,choice:"cancel",
+          existingId:dup.assignment.id};
+      });
+    });
+  });
+}
+function importFilesNow(list,fps,opts){
   var startIdx=cur().pages.length;
   var chain=Promise.resolve(),errors=[];
   list.forEach(function(f){
@@ -1375,12 +1468,20 @@ function handleFiles(files,opts){
     setProgress(null,errors.length?("⚠ "+errors.join("; ")):"");
     var added=cur().pages.length>startIdx;
     if(added){
+      /* Remember what was imported so reopening the same file warns. */
+      var a=cur();
+      var goodFps=(fps||[]).filter(Boolean);
+      a.fileFingerprints=(a.fileFingerprints||[]).concat(goodFps);
+      if(goodFps.length&&!a.fingerprint)
+        a.fingerprint=goodFps[0].sha||goodFps[0].fnv;
+      if(!a.pdfName&&list[0])a.pdfName=list[0].name;
+      a._pageHashKey="";
       cur().pageIdx=opts.keepPage?cur().pageIdx:startIdx;
       if(!opts.stayDetails)showView("reader");
       renderAll();scheduleSave();setTimeout(saveNow,500);
     }
     if(!errors.length&&added)toast(uiLang==="ml"?"പേജുകൾ ചേർത്തു ✓":"Pages added ✓");
-    return added&&!errors.length;
+    return{ok:added&&!errors.length,added:added,errors:errors};
   });
 }
 function addBlankPage(){
@@ -3162,6 +3263,7 @@ function updateSimpleLabels(){
   $("commentSheetTitle").textContent=ml?"💬 അഭിപ്രായം":"💬 Comment";
   $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
   $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
+  $("moreDeleteText").textContent=ml?"ഈ അസൈൻമെന്റ് ഇല്ലാതാക്കുക":"Delete this assignment";
 }
 function updateReaderHead(){
   var a=cur();if(!a)return;
@@ -3354,6 +3456,280 @@ function bindDetailsSwipe(){
   });
 }
 
+/* ---------------- duplicate warning + delete ----------------
+   Every import path (file picker, drag/drop, native email/Open-with/
+   Share, backup) fingerprints the incoming file content. Opening the
+   same file again warns instead of silently creating a second copy;
+   a different student's file with the same name only gets the softer
+   "looks similar" warning, never a hard block. */
+function L(en,ml){return uiLang==="ml"?ml:en}
+var modalResolve=null;
+function showModal(title,bodyHtml,buttons){
+  return new Promise(function(resolve){
+    if(modalResolve)modalResolve("cancel");
+    modalResolve=resolve;
+    $("modalTitle").textContent=title;
+    $("modalBody").innerHTML=bodyHtml;
+    $("modalBtns").innerHTML=buttons.map(function(b){
+      return '<button type="button" class="btn '+(b.cls||"")+'" data-modal-btn="'+
+        esc(b.id)+'">'+esc(b.label)+'</button>'}).join("");
+    $("modalBackdrop").classList.add("open");
+    $("modalBtns").querySelectorAll("[data-modal-btn]").forEach(function(btn){
+      btn.onclick=function(){closeModal(btn.getAttribute("data-modal-btn"))}});
+    var focusId=(buttons.filter(function(b){return b.focus})[0]||buttons[0]||{}).id;
+    var focusBtn=focusId?
+      $("modalBtns").querySelector('[data-modal-btn="'+focusId+'"]'):null;
+    if(focusBtn)setTimeout(function(){focusBtn.focus()},60);
+  });
+}
+function closeModal(choice){
+  $("modalBackdrop").classList.remove("open");
+  var r=modalResolve;modalResolve=null;
+  if(r)r(choice||"cancel");
+}
+function assignmentName(a){
+  return a.student||a.title||L("Unnamed student","പേരില്ലാത്ത വിദ്യാർത്ഥി");
+}
+function assignmentMetaLine(a){
+  var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
+  var marks=(a.marksGot!==""&&a.marksGot!=null)?
+    (" · "+a.marksGot+" / "+(a.marksTotal||"—")):"";
+  return statusLabel(a.status)+" · "+
+    (a.pages.length?L("Page ","പേജ് ")+Math.min(a.pageIdx+1,a.pages.length)+
+      " / "+a.pages.length:L("No pages yet","ഇതുവരെ പേജുകളില്ല"))+
+    " · 💬 "+comments+L(" comments"," അഭിപ്രായങ്ങൾ")+marks;
+}
+function fnvHashBytes(bytes){
+  var h1=0x811c9dc5,h2=0x01000193^bytes.length;
+  for(var i=0;i<bytes.length;i++){
+    h1=Math.imul(h1^bytes[i],0x01000193);
+    h2=Math.imul(h2^bytes[i],0x85ebca6b);
+  }
+  return ("0000000"+(h1>>>0).toString(16)).slice(-8)+
+         ("0000000"+(h2>>>0).toString(16)).slice(-8);
+}
+function fingerprintBlob(blob,name){
+  return blob.arrayBuffer().then(function(buf){
+    var bytes=new Uint8Array(buf);
+    var fp={sha:"",fnv:fnvHashBytes(bytes),size:blob.size||bytes.length,
+      name:name||blob.name||""};
+    if(window.crypto&&crypto.subtle&&crypto.subtle.digest){
+      return crypto.subtle.digest("SHA-256",buf).then(function(digest){
+        fp.sha=Array.prototype.map.call(new Uint8Array(digest),function(b){
+          return ("0"+b.toString(16)).slice(-2)}).join("");
+        return fp;
+      }).catch(function(){return fp});
+    }
+    return fp;
+  }).catch(function(){return null});
+}
+function fingerprintsMatch(x,y){
+  if(!x||!y)return false;
+  if(x.sha&&y.sha)return x.sha===y.sha;
+  return !!(x.fnv&&y.fnv&&x.fnv===y.fnv&&(+x.size||0)===(+y.size||0));
+}
+/* Backfill fingerprints for assignments saved before this feature:
+   hash the stored original PDF where we still have it. Copies that
+   only have page images are matched by page-image/title+pages. */
+function ensureFingerprints(){
+  var chain=Promise.resolve(),changed=false;
+  assignments.forEach(function(a){
+    if((a.fileFingerprints&&a.fileFingerprints.length)||!a.pdfBlob)return;
+    chain=chain.then(function(){
+      return fingerprintBlob(a.pdfBlob,a.pdfName||"").then(function(fp){
+        if(fp){a.fileFingerprints=[fp];a.fingerprint=fp.sha||fp.fnv;changed=true}
+      });
+    });
+  });
+  return chain.then(function(){return changed});
+}
+function pageSampleHash(a){
+  if(!a.pages.length)return "";
+  if(a._pageHashKey===a.pages.length+"|"+(a.pages[0]._storedSrc||a.pages[0].img.src||"").length)
+    return a._pageHash;
+  var src=a.pages[0]._storedSrc||a.pages[0].img.src||"";
+  if(!src)return "";
+  var last=a.pages[a.pages.length-1];
+  var lastSrc=last._storedSrc||last.img.src||"";
+  var sample=src.length+"|"+src.slice(0,4000)+"|"+src.slice(-4000)+"|"+
+    lastSrc.length+"|"+lastSrc.slice(0,2000)+"|"+a.pages.length;
+  var bytes=new Uint8Array(sample.length);
+  for(var i=0;i<sample.length;i++)bytes[i]=sample.charCodeAt(i)&255;
+  a._pageHash=fnvHashBytes(bytes);
+  a._pageHashKey=a.pages.length+"|"+src.length;
+  return a._pageHash;
+}
+function duplicateKey(a){
+  if(a.fileFingerprints&&a.fileFingerprints.length&&a.fileFingerprints[0]){
+    var f=a.fileFingerprints[0];
+    return "f:"+(f.sha||f.fnv)+":"+(f.size||0);
+  }
+  var ph=pageSampleHash(a);
+  if(ph)return "p:"+ph;
+  var title=normName(a.title||a.pdfName||"");
+  return title&&a.pages.length?"t:"+title+":"+a.pages.length:"";
+}
+function duplicateAssignmentIds(){
+  var seen={},dups={};
+  assignments.forEach(function(a){
+    if(isPristine(a))return;
+    var key=duplicateKey(a);
+    if(!key)return;
+    if(seen[key]){dups[a.id]=true;dups[seen[key]]=true}
+    else seen[key]=a.id;
+  });
+  return dups;
+}
+function normName(s){
+  return String(s||"").toLowerCase().replace(/\.[a-z0-9]+$/i,"")
+    .replace(/[\s_-]*\(\d+\)\s*$/,"").replace(/[\s_-]*copy\s*$/,"")
+    .replace(/[_]+/g," ").replace(/\s+/g," ").trim();
+}
+function isGenericName(name){
+  return /^(assignment|document|scan|scanned|file|untitled|img|image|photo|download|whatsapp.*|\d+)$/
+    .test(normName(name));
+}
+function incomingPageCount(files){
+  var pdfs=files.filter(function(f){
+    return f.type==="application/pdf"||/\.pdf$/i.test(f.name)});
+  if(pdfs.length===1&&files.length===1&&window.pdfjsLib){
+    pdfjsLib.GlobalWorkerOptions.workerSrc=
+      "vendor/pdf.worker.min.js";
+    return pdfs[0].arrayBuffer().then(function(buf){
+      return pdfjsLib.getDocument({data:buf}).promise;
+    }).then(function(pdf){
+      var n=pdf.numPages;
+      if(pdf.destroy)pdf.destroy();
+      return n;
+    }).catch(function(){return null});
+  }
+  if(files.length&&files.every(function(f){return /^image\//.test(f.type)}))
+    return Promise.resolve(files.length);
+  return Promise.resolve(null);
+}
+/* Returns {assignment, exact} or null. Exact = same file content.
+   Similar = same (non-generic) name/title and same page count, but
+   different content — warn softly, never block. */
+function findDuplicate(files,fps){
+  return ensureFingerprints().then(function(){
+    var exact=null;
+    assignments.forEach(function(a){
+      if(exact||isPristine(a))return;
+      (a.fileFingerprints||[]).forEach(function(stored){
+        if(!exact&&fps.some(function(fp){return fingerprintsMatch(fp,stored)}))
+          exact=a;
+      });
+    });
+    if(exact)return{assignment:exact,exact:true};
+    var first=files[0];
+    if(!first||isGenericName(first.name))return null;
+    var guess=guessFromFilename(first.name);
+    var inName=normName(first.name),inTitle=normName(guess.title||"");
+    return incomingPageCount(files).then(function(count){
+      var similar=null;
+      assignments.forEach(function(a){
+        if(similar||isPristine(a)||!a.pages.length)return;
+        var nameMatch=(a.pdfName&&normName(a.pdfName)===inName)||
+          (inTitle&&a.title&&normName(a.title)===inTitle);
+        if(nameMatch&&(count==null||count===a.pages.length))similar=a;
+      });
+      return similar?{assignment:similar,exact:false}:null;
+    });
+  });
+}
+function askDuplicate(dup,targetIsExisting){
+  var a=dup.assignment;
+  var title=dup.exact?
+    L("This assignment is already in your library",
+      "ഈ അസൈൻമെന്റ് ഇതിനകം ലൈബ്രറിയിലുണ്ട്"):
+    L("This looks like an assignment already in your library",
+      "ഇത് ലൈബ്രറിയിലുള്ള ഒരു അസൈൻമെന്റ് പോലെ തോന്നുന്നു");
+  var body="<p>"+(dup.exact?
+    L("You opened the same file again. No new copy was made yet — open the one you already have, or add another copy on purpose.",
+      "അതേ ഫയൽ വീണ്ടും തുറന്നു. പുതിയ പകർപ്പ് ഉണ്ടാക്കിയിട്ടില്ല — ഇതിനകമുള്ളത് തുറക്കുക, അല്ലെങ്കിൽ മനഃപൂർവ്വം മറ്റൊരു പകർപ്പ് ചേർക്കുക."):
+    L("Same name and page count, but the file content is different. It may be another student's work — check before deciding.",
+      "അതേ പേരും പേജുകളുടെ എണ്ണവും, പക്ഷേ ഫയലിലെ ഉള്ളടക്കം വ്യത്യസ്തമാണ്. മറ്റൊരു വിദ്യാർത്ഥിയുടേതാകാം — തീരുമാനിക്കുന്നതിന് മുമ്പ് പരിശോധിക്കുക."))+
+    '</p><div class="dupinfo"><b>'+esc(assignmentName(a))+"</b>"+
+    (a.student&&a.title?"<span>"+esc(a.title)+"</span><br>":"")+
+    "<span>"+esc(assignmentMetaLine(a))+"</span></div>";
+  return showModal(title,body,[
+    {id:"open",label:L("Open existing","ഇതിനകമുള്ളത് തുറക്കുക"),
+      cls:dup.exact?"primary":"",focus:dup.exact},
+    {id:"add",label:targetIsExisting?
+        L("Add again anyway","എങ്കിലും വീണ്ടും ചേർക്കുക"):
+        L("Add another copy","മറ്റൊരു പകർപ്പ് ചേർക്കുക"),
+      cls:dup.exact?"":"primary",focus:!dup.exact},
+    {id:"cancel",label:L("Cancel","റദ്ദാക്കുക")}
+  ]);
+}
+function confirmDeleteAssignment(a){
+  var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
+  var marks=(a.marksGot!==""&&a.marksGot!=null)?
+    L("Marks: ","മാർക്ക്: ")+a.marksGot+" / "+(a.marksTotal||"—"):"";
+  var body='<div class="dupinfo"><b>'+esc(assignmentName(a))+"</b>"+
+    (a.student&&a.title?"<span>"+esc(a.title)+"</span><br>":"")+
+    "<span>"+esc(assignmentMetaLine(a))+"</span></div>"+
+    "<p>"+L("Delete this assignment, its pages, comments"+(marks?" and marks":"")+
+      " from this device? You can undo for a few seconds.",
+      "ഈ അസൈൻമെന്റും അതിന്റെ പേജുകളും അഭിപ്രായങ്ങളും"+
+      (marks?" മാർക്കും":"")+" ഈ ഉപകരണത്തിൽ നിന്ന് ഇല്ലാതാക്കണോ? കുറച്ച് സെക്കൻഡ് പഴയപടിയാക്കാം.")+
+    (marks?"<br>"+esc(marks):"")+"</p>";
+  return showModal(L("Delete assignment?","അസൈൻമെന്റ് ഇല്ലാതാക്കണോ?"),body,[
+    {id:"delete",label:"🗑 "+L("Delete","ഇല്ലാതാക്കുക"),cls:"danger-solid"},
+    {id:"cancel",label:L("Cancel","റദ്ദാക്കുക"),cls:"primary",focus:true}
+  ]).then(function(choice){return choice==="delete"});
+}
+function deleteAssignmentById(id){
+  var idx=assignments.findIndex(function(a){return a.id===id});
+  if(idx<0)return;
+  var removed=assignments[idx],wasCurrent=currentId===id;
+  var removedImportId=removed.importId||"";
+  assignments.splice(idx,1);
+  if(removedImportId)
+    importedIds=importedIds.filter(function(x){return x!==removedImportId});
+  if(!assignments.length)assignments=[newAssignment()];
+  if(wasCurrent){
+    var next=assignments.filter(function(a){return !isPristine(a)})[0]||assignments[0];
+    currentId=next.id;
+    pendingPin=null;editingComment=null;tool="hand";
+    syncDetails();renderAll();showView("home");
+  }else{
+    renderQueue();
+  }
+  lastSavedJson="";saveNow();
+  toast(L("Assignment deleted","അസൈൻമെന്റ് ഇല്ലാതാക്കി"),function(){
+    assignments.splice(Math.min(idx,assignments.length),0,removed);
+    if(removedImportId&&importedIds.indexOf(removedImportId)<0)
+      importedIds.push(removedImportId);
+    if(wasCurrent)currentId=removed.id;
+    syncDetails();renderAll();
+    if(wasCurrent)showView("home");
+    lastSavedJson="";saveNow();
+    toast(L("Assignment restored ✓","അസൈൻമെന്റ് തിരിച്ചെടുത്തു ✓"));
+  });
+}
+function askDeleteAssignment(id){
+  var a=assignments.filter(function(x){return x.id===id})[0];
+  if(!a)return Promise.resolve(false);
+  return confirmDeleteAssignment(a).then(function(yes){
+    if(yes){closeSheets();deleteAssignmentById(id)}
+    return yes;
+  });
+}
+function openCardMenu(id){
+  var a=assignments.filter(function(x){return x.id===id})[0];
+  if(!a)return;
+  showModal(assignmentName(a),
+    '<div class="dupinfo"><span>'+esc(assignmentMetaLine(a))+"</span></div>",[
+    {id:"open",label:L("Open","തുറക്കുക"),cls:"primary",focus:true},
+    {id:"delete",label:"🗑 "+L("Delete","ഇല്ലാതാക്കുക"),cls:"danger"},
+    {id:"cancel",label:L("Cancel","റദ്ദാക്കുക")}
+  ]).then(function(choice){
+    if(choice==="open")openAssignment(id);
+    else if(choice==="delete")askDeleteAssignment(id);
+  });
+}
+
 /* ---------------- native (APK) email-attachment import ----------------
    Contract for the Android shell (v1.1.0):
    - Intent filters: ACTION_VIEW / ACTION_SEND / ACTION_SEND_MULTIPLE
@@ -3463,28 +3839,51 @@ function checkNativeImport(detail){
       });
     });
     return chain.then(function(){
-      var a=isPristine(cur())?cur():newAssignment();
-      if(assignments.indexOf(a)<0)assignments.push(a);
-      currentId=a.id;
-      a.importId=importId||a.importId||"";
-      var guess=guessFromFilename(files[0]&&files[0].name);
-      if(guess.student&&!a.student)a.student=guess.student;
-      if(guess.title&&!a.title)a.title=guess.title;
-      a.status="pending";
-      syncDetails();renderAll();showView("details");
-      return handleFiles(files,{stayDetails:true}).then(function(ok){
-        if(importId&&importedIds.indexOf(importId)<0){
-          importedIds.push(importId);
-          if(importedIds.length>50)importedIds=importedIds.slice(-50);
-        }
-        a.pageIdx=0;a.status="pending";
-        syncDetails();renderAll();showView("details");
-        lastSavedJson="";saveNow();
-        clearPending();
-        toast(uiLang==="ml"?
-          "അസൈൻമെന്റ് ഇറക്കുമതി ചെയ്തു ✓ വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ പരിശോധിക്കുക":
-          "Assignment imported ✓ Check the student details, then swipe the pages");
-        if(!ok)toast(uiLang==="ml"?"ചില ഫയലുകൾ വായിക്കാനായില്ല":"Some imported files could not be read");
+      /* Fingerprint + duplicate check BEFORE creating anything, so
+         reopening the same email attachment warns instead of making
+         a second copy. The pending import is cleared (and its id
+         remembered) only after the tutor chooses. */
+      return Promise.all(files.map(function(f){
+        return fingerprintBlob(f,f.name)}))
+      .then(function(fps){
+        return findDuplicate(files,fps).then(function(dup){
+          function rememberImport(){
+            if(importId&&importedIds.indexOf(importId)<0){
+              importedIds.push(importId);
+              if(importedIds.length>50)importedIds=importedIds.slice(-50);
+            }
+            lastSavedJson="";saveNow();clearPending();
+          }
+          function doImport(){
+            var a=isPristine(cur())?cur():newAssignment();
+            if(assignments.indexOf(a)<0)assignments.push(a);
+            currentId=a.id;
+            a.importId=importId||a.importId||"";
+            var guess=guessFromFilename(files[0]&&files[0].name);
+            if(guess.student&&!a.student)a.student=guess.student;
+            if(guess.title&&!a.title)a.title=guess.title;
+            a.status="pending";
+            syncDetails();renderAll();showView("details");
+            return handleFiles(files,{stayDetails:true,fingerprints:fps,
+              allowDuplicate:true}).then(function(res){
+              a.pageIdx=0;a.status="pending";
+              syncDetails();renderAll();showView("details");
+              rememberImport();
+              toast(uiLang==="ml"?
+                "അസൈൻമെന്റ് ഇറക്കുമതി ചെയ്തു ✓ വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ പരിശോധിക്കുക":
+                "Assignment imported ✓ Check the student details, then swipe the pages");
+              if(!res.ok)toast(uiLang==="ml"?"ചില ഫയലുകൾ വായിക്കാനായില്ല":"Some imported files could not be read");
+            });
+          }
+          if(!dup)return doImport();
+          return askDuplicate(dup,false).then(function(choice){
+            if(choice==="add")return doImport();
+            rememberImport();
+            if(choice==="open")openAssignment(dup.assignment.id);
+            else toast(L("Import cancelled — no copy made",
+              "ഇറക്കുമതി റദ്ദാക്കി — പകർപ്പ് ഉണ്ടാക്കിയില്ല"));
+          });
+        });
       });
     }).catch(function(e){
       toast("Import failed: "+(e.message||e));
@@ -3511,7 +3910,13 @@ function initRest(restored){
     "✓ Saved on this tab • library restored");
   window.addEventListener("assignmentchecker:nativeimport",function(ev){
     checkNativeImport(ev.detail)});
-  checkNativeImport();
+  /* Backfill fingerprints for older drafts (from the stored PDF),
+     badge any duplicates already on the shelf, then check imports. */
+  ensureFingerprints().then(function(changed){
+    renderQueue();
+    if(changed){lastSavedJson="";saveNow()}
+    checkNativeImport();
+  });
   /* Draft backup file: export / import the whole library as JSON
      (page images included; the original PDF file itself is not). */
   $("backupBtn").onclick=function(){
@@ -3541,10 +3946,23 @@ function initRest(restored){
       if(!data||!Array.isArray(data.assignments)||!data.assignments.length)
         throw new Error("invalid");
       pendingBackup=data;
+      /* Warn if the backup itself carries duplicate assignments. */
+      var seenKeys={},dupCount=0;
+      data.assignments.forEach(function(a){
+        var fp=(a.fileFingerprints&&a.fileFingerprints[0])||null;
+        var key=fp?"f:"+(fp.sha||fp.fnv)+":"+(fp.size||0):
+          (normName(a.title||a.pdfName||"")&&a.pages&&a.pages.length?
+            "t:"+normName(a.title||a.pdfName||"")+":"+a.pages.length:"");
+        if(!key)return;
+        if(seenKeys[key])dupCount++;else seenKeys[key]=true;
+      });
       $("restoreBtn").textContent=uiLang==="ml"?
         "⚠ നിലവിലെ ലൈബ്രറി മാറ്റാൻ വീണ്ടും തൊടുക":"⚠ Tap again to replace current library";
-      toast(uiLang==="ml"?"ബാക്കപ്പ് തയ്യാറാണ് — ഉറപ്പാക്കാൻ Restore വീണ്ടും തൊടുക":
-        "Backup ready — tap Restore again to replace the current library");
+      toast((dupCount?L("⚠ This backup contains "+dupCount+
+          " duplicate assignment(s) — you can delete the extra copies after restoring. ",
+          "⚠ ഈ ബാക്കപ്പിൽ "+dupCount+" ഡ്യൂപ്ലിക്കേറ്റ് അസൈൻമെന്റ് ഉണ്ട് — തിരിച്ചെടുത്ത ശേഷം അധിക പകർപ്പുകൾ ഇല്ലാതാക്കാം. "):"")+
+        (uiLang==="ml"?"ബാക്കപ്പ് തയ്യാറാണ് — ഉറപ്പാക്കാൻ Restore വീണ്ടും തൊടുക":
+        "Backup ready — tap Restore again to replace the current library"));
     }).catch(function(){
       toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ വായിക്കാനായില്ല":"Could not read that backup file")});
   });
@@ -3626,11 +4044,19 @@ function initRest(restored){
     switchTo(a.id,"details");
     setTimeout(function(){$("fStudent").focus()},80);
   };
-  $("deleteAssignBtn").onclick=function(){
-    if(assignments.length===1){assignments=[newAssignment()];currentId=assignments[0].id}
-    else{assignments=assignments.filter(function(a){return a.id!==currentId});currentId=assignments[0].id}
-    switchTo(currentId,"home");
+  $("deleteAssignBtn").onclick=function(){askDeleteAssignment(currentId)};
+  $("moreDeleteBtn").onclick=function(){closeSheets();askDeleteAssignment(currentId)};
+  $("toastUndo").onclick=function(){
+    var fn=toastUndoFn;toastUndoFn=null;
+    $("toast").classList.remove("show","hasundo");
+    clearTimeout(toastTimer);
+    if(fn)fn();
   };
+  $("modalBackdrop").addEventListener("click",function(ev){
+    if(ev.target===this)closeModal("cancel")});
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape"&&$("modalBackdrop").classList.contains("open")){
+      ev.stopPropagation();closeModal("cancel")}},true);
   $("exportBtn").onclick=exportPdf;
   $("shareBtn").onclick=sharePdf;
   $("pickBtn").onclick=function(){$("fileInput").click()};

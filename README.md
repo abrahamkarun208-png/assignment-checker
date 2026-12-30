@@ -80,6 +80,13 @@ red and a hint bar with **Cancel** shows; drag anywhere on the page
 (v1.2.1 fix for drag selection on the tablet). The exported PDF is details page, annotated
 pages with pins/area boxes, then the all-comments page(s).
 
+Duplicate protection (v1.2.2): opening/adding the same file again
+(email attachment, Share, or + Add assignment) shows a warning with
+**Open existing / Add another copy / Cancel**; a similar filename
+gets a softer warning. Copies already in the library are badged.
+Delete an assignment from its card's **⋮** menu (or in the reader/
+details) — it asks to confirm and offers **Undo**.
+
 ## Updates
 
 OTA updates are enabled. The app checks GitHub Releases at most once a
@@ -102,7 +109,7 @@ so UI fixes ship as small APK updates through this same OTA flow.
 ## What's inside
 
 - Package id: `in.assignmentchecker.app` (must stay stable forever)
-- Version: `1.1.0` (versionCode 3). Min SDK 26, target SDK 34.
+- Version: `1.2.2` (versionCode 6). Min SDK 26, target SDK 34.
 - Plain Java + WebView shell, no Gradle. The web app is bundled in
   `assets/` and served from the synthetic origin
   `https://assignmentchecker.local/` so IndexedDB/localStorage and the
