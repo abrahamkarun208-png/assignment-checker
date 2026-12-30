@@ -1,0 +1,2782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Assignment Checker</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#edf1ee; --panel:#ffffff; --panel2:#f6f8f6; --ink:#16211b; --muted:#5c6b62;
+  --line:#d7dfd9; --accent:#0f766e; --accent-ink:#ffffff; --accent-soft:#e0f2ef;
+  --red:#c81e1e; --red-soft:#fdecec; --amber:#b45309; --amber-soft:#fdf0dc;
+  --blue:#1d4ed8; --green:#15803d; --shadow:0 10px 30px rgba(20,40,30,.10);
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1512;--panel:#18211b;--panel2:#1e2a22;--ink:#edf3ef;--muted:#a7b8ad;--line:#2c3a31;
+  --accent:#2dd4bf;--accent-ink:#06231f;--accent-soft:#123b35;--red:#f87171;--red-soft:#3a1d1d;
+  --amber:#fbbf24;--amber-soft:#3a2c12;--blue:#93c5fd;--green:#4ade80;--shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Libre Franklin","Noto Sans Malayalam",system-ui,sans-serif;font-size:15px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button,input,select{min-height:40px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:"Source Serif 4","Noto Sans Malayalam",serif;margin:0;line-height:1.2}
+.ml{font-family:"Noto Sans Malayalam","Libre Franklin",sans-serif}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}
+.topbar .spacer{flex:1}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand .mark{width:38px;height:38px;border-radius:10px;background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+.brand h1{font-size:19px;white-space:nowrap}
+.brand small{display:block;font-family:"Libre Franklin","Noto Sans Malayalam",sans-serif;font-size:12px;color:var(--muted);font-weight:500}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 14px;font-weight:600;
+  display:inline-flex;align-items:center;gap:7px;justify-content:center}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--red)}
+.btn.small{min-height:36px;padding:5px 10px;font-size:13.5px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:var(--panel2);padding:8px 13px;font-weight:600;min-height:40px}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:300px minmax(0,1fr) 350px;gap:14px;padding:14px;max-width:1720px;margin:0 auto;align-items:start}
+@media(max-width:1280px){.layout{grid-template-columns:280px minmax(0,1fr)}.rightcol{grid-column:1/-1}}
+@media(max-width:820px){.layout{grid-template-columns:minmax(0,1fr);padding:10px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h2{font-size:17px;margin-bottom:4px}
+.card .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 0 5px;letter-spacing:.02em}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;border:1px solid var(--line);
+  background:var(--panel2);border-radius:9px;padding:9px 11px}
+textarea{resize:vertical;min-height:74px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.hint{font-size:12.5px;color:var(--muted)}
+.notice{border-radius:10px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+.notice.warn{background:var(--amber-soft);color:var(--ink)}
+.notice.info{background:var(--accent-soft)}
+.notice.red{background:var(--red-soft)}
+
+/* queue */
+.queue{display:flex;flex-direction:column;gap:8px}
+.qitem{text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:10px 12px;width:100%}
+.qitem.on{border-color:var(--accent);background:var(--accent-soft)}
+.qitem b{display:block;font-size:14.5px}
+.qitem span{font-size:12.5px;color:var(--muted)}
+.pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;vertical-align:1px}
+.pill.pending{background:var(--amber-soft);color:var(--amber)}
+.pill.checking{background:var(--accent-soft);color:var(--accent)}
+.pill.checked{background:#dcfce7;color:#166534}
+@media(prefers-color-scheme:dark){.pill.checked{background:#14532d;color:#bbf7d0}}
+
+/* upload */
+.drop{border:2px dashed var(--line);border-radius:12px;padding:20px 14px;text-align:center;background:var(--panel2)}
+.drop.drag{border-color:var(--accent);background:var(--accent-soft)}
+.drop p{margin:4px 0}
+.drop .big{font-weight:700;font-size:15.5px}
+
+/* viewer */
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tool{border:1px solid var(--line);background:var(--panel2);border-radius:9px;min-width:44px;min-height:44px;
+  padding:6px 9px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;font-weight:600}
+.tool svg{width:19px;height:19px}
+.tool.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tool .swatch{width:18px;height:18px;border-radius:50%;border:2px solid rgba(0,0,0,.15)}
+.tsep{width:1px;align-self:stretch;background:var(--line);margin:4px 2px}
+.viewerwrap{position:relative;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#3c4741;
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px;
+  max-height:78vh;padding:14px;text-align:center}
+.pageholder{position:relative;display:inline-block;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.35);line-height:0}
+.pageholder canvas{display:block}
+#overlay{position:absolute;inset:0;touch-action:none}
+#overlay.hand{touch-action:auto;cursor:grab}
+.pin{position:absolute;transform:translate(-50%,-100%);width:30px;height:30px;border-radius:50% 50% 50% 4px;
+  background:var(--red);color:#fff;border:2px solid #fff;font-weight:800;font-size:13px;line-height:1;
+  display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.35);z-index:5;padding:0;min-height:30px}
+.pin:hover{transform:translate(-50%,-100%) scale(1.12)}
+.empty{padding:52px 20px;text-align:center;color:#dbe7de}
+.empty h3{color:#fff;font-size:21px;margin-bottom:8px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumb{position:relative;border:2px solid var(--line);border-radius:9px;overflow:hidden;padding:0;background:#fff;width:64px;height:84px;min-height:84px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb.on{border-color:var(--accent)}
+.thumb .n{position:absolute;left:0;bottom:0;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:700;padding:1px 7px;border-radius:0 7px 0 0}
+.thumb .dots{position:absolute;right:3px;top:3px;background:var(--red);color:#fff;font-size:10.5px;font-weight:800;border-radius:999px;padding:0 6px;line-height:17px}
+.pagenav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pagenav .spacer{flex:1}
+
+/* right tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 13px;font-weight:600;font-size:13.5px;min-height:38px}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .badge{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;margin-left:5px;font-weight:800}
+.panel{display:none}.panel.on{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 11px;font-size:13px;font-weight:500;min-height:36px;text-align:left}
+.chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.commentitem{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:var(--panel2);width:100%;text-align:left}
+.commentitem .meta{font-size:12px;color:var(--muted);font-weight:700}
+.commentitem p{margin:3px 0 0}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;font-weight:800;vertical-align:-5px;margin-right:6px}
+
+/* rubric */
+.rubrow{display:grid;grid-template-columns:1fr 64px 18px 64px;gap:7px;align-items:center;margin-bottom:9px}
+.rubrow label{font-weight:600;font-size:14px}
+.rubrow label small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.rubrow input{text-align:center;padding:8px 4px}
+.totalbar{display:flex;align-items:baseline;gap:10px;background:var(--accent-soft);border-radius:11px;padding:12px 14px;margin:12px 0}
+.totalbar .big{font-size:30px;font-weight:800}
+.qrow{display:grid;grid-template-columns:1fr 62px 18px 62px 38px;gap:7px;align-items:center;margin-bottom:8px}
+.qrow input{text-align:center;padding:8px 4px}.qrow input[type=text]{text-align:left;padding:8px 10px}
+.iconbtn{border:1px solid var(--line);background:var(--panel2);border-radius:8px;min-width:38px;min-height:40px;font-size:16px}
+
+/* references */
+.refitem{border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+.refitem .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:8px}
+@media(max-width:520px){.refitem .grid{grid-template-columns:1fr}}
+.refitem label{font-size:11.5px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px}
+.refitem select{padding:7px 8px;min-height:38px;font-size:13.5px}
+.refhead{display:flex;gap:8px;align-items:center}.refhead input{flex:1;font-weight:600;min-width:0}
+.refverse{flex:none;background:var(--accent-soft);border:1px solid var(--accent);color:var(--ink);
+  border-radius:9px;padding:7px 10px;font-weight:700;font-size:13px;min-height:40px}
+.refverse:hover{background:var(--accent);color:var(--accent-ink)}
+.verselookup{border:1px solid var(--line);background:var(--accent-soft);border-radius:12px;padding:12px;margin-bottom:12px}
+.verselookup label{font-weight:800;display:block;margin-bottom:7px}
+.verselookup .row input{background:var(--panel);min-width:0;font-size:14.5px}
+@media(max-width:520px){.refverse-label{display:none}.refverse{padding:7px 9px}}
+.verselookup .hint{margin:8px 0 0}
+.examplechips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.examplechips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+  padding:6px 10px;font-size:13px;font-weight:600;min-height:34px}
+.verselink{border:0;background:var(--accent-soft);color:var(--accent);font-weight:800;border-radius:6px;
+  padding:1px 5px;min-height:0;text-decoration:underline;text-underline-offset:2px}
+@media(prefers-color-scheme:dark){.verselink{color:var(--accent)}}
+
+/* verse panel */
+.versebackdrop{position:fixed;inset:0;background:rgba(10,20,15,.52);z-index:80;display:none}
+.versebackdrop.open{display:block}
+.versesheet{position:fixed;z-index:81;background:var(--panel);color:var(--ink);display:none;flex-direction:column;
+  box-shadow:0 18px 55px rgba(0,0,0,.35)}
+.versesheet.open{display:flex}
+@media(min-width:821px){.versesheet{top:0;right:0;bottom:0;width:min(560px,94vw);border-left:1px solid var(--line)}}
+@media(max-width:820px){.versesheet{left:0;right:0;bottom:0;max-height:92dvh;border-radius:18px 18px 0 0;border-top:1px solid var(--line)}}
+.versehead{padding:16px 16px 12px;border-bottom:1px solid var(--line)}
+.verseheadtop{display:flex;gap:10px;align-items:flex-start}
+.versehead h2{font-size:23px;flex:1}
+.versehead .sub{color:var(--muted);font-size:13px;margin:3px 0 0}
+.verseclose{border:1px solid var(--line);background:var(--panel2);border-radius:50%;width:42px;height:42px;
+  min-height:42px;font-size:19px;font-weight:800;flex:none}
+.versebody{overflow:auto;padding:16px;
+  padding-bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.versebody .verselookup{margin-bottom:12px}
+.transseg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.transseg button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:8px 12px;
+  font-weight:700;font-size:13.5px;min-height:40px}
+.transseg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.versetitle{font-family:"Source Serif 4","Noto Sans Malayalam",serif;font-size:25px;line-height:1.3;margin:4px 0 2px}
+.versetranslation{font-weight:800;color:var(--accent);margin:0 0 4px}
+.versenote{color:var(--muted);font-size:13px;margin:0 0 12px}
+.versetext{font-family:"Noto Sans Malayalam","Libre Franklin",sans-serif;font-size:19px;line-height:1.85}
+.versetext p{margin:0 0 12px}
+.versetext .vnum{color:var(--accent);font-weight:800;font-size:13px;vertical-align:super;margin-right:5px}
+.versetext .contextverse{opacity:.62}
+.versetext .selectedverse{background:var(--accent-soft);border-radius:8px;padding:2px 5px;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.verseactions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 10px}
+.verseactions .btn{flex:1 1 160px}
+.verseattrib{border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.55;
+  margin-top:16px;padding-top:12px}
+.verseattrib a{color:var(--accent);font-weight:700}
+.verseerror{border-radius:12px;padding:14px;background:var(--red-soft);margin:8px 0}
+.verseerror h3{font-size:20px;margin-bottom:6px}
+.verseerror p{margin:5px 0}
+.verseloading{padding:28px 8px;text-align:center;color:var(--muted);font-weight:700}
+.spinner{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);
+  margin:0 auto 12px;animation:vspin .8s linear infinite}
+@keyframes vspin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+#selectionVerseBtn{position:fixed;left:50%;transform:translateX(-50%);z-index:79;display:none;
+  bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:11px 17px;
+  font-weight:800;box-shadow:var(--shadow);min-height:46px;max-width:92vw}
+#selectionVerseBtn.show{display:block}
+
+/* AI review */
+.check{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;
+  padding:11px 12px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
+.check input{width:21px;height:21px;margin-top:2px;flex:none;accent-color:var(--accent)}
+.check b{display:block;font-size:14px}
+.check span{font-size:12.5px;color:var(--muted)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}
+.level{border:1.5px solid var(--line);background:var(--panel2);border-radius:11px;padding:10px 6px;font-weight:700;font-size:13.5px;min-height:48px}
+.level.on[data-level=low]{background:#dcfce7;border-color:var(--green);color:#166534}
+.level.on[data-level=check]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.level.on[data-level=high]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+@media(prefers-color-scheme:dark){.level.on[data-level=low]{background:#14532d;color:#bbf7d0}}
+.switchrow{display:flex;gap:11px;align-items:flex-start;margin:12px 0;cursor:pointer}
+.switchrow input{width:21px;height:21px;flex:none;margin-top:2px;accent-color:var(--red)}
+.followups{margin:8px 0;padding-left:20px}
+.followups li{margin-bottom:6px}
+
+#toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:11px;
+  font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.progress{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0;display:none}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+footer{max-width:1720px;margin:0 auto;padding:0 14px 26px;color:var(--muted);font-size:13px}
+
+/* library / reader / handwriting */
+.libtools{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.libtools input[type=text]{min-height:42px}
+.seg.small button{padding:6px 10px;min-height:38px;font-size:13px}
+.libtools .seg{flex-wrap:wrap;overflow:visible}
+.libtools .seg button .ml{line-height:1.9}
+.libtools .seg button{flex:1 1 44%;white-space:nowrap;line-height:1.55;padding-top:8px;padding-bottom:8px}
+.qitem{display:flex;gap:11px;align-items:flex-start}
+.qitem .cover{width:46px;height:62px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff;flex:none}
+.qitem .coverblank{width:46px;height:62px;border-radius:6px;border:1px dashed var(--line);display:grid;place-items:center;font-size:20px;flex:none;background:var(--panel)}
+.qitem .qmain{min-width:0;flex:1}
+.qitem .resume{display:block;font-size:12px;font-weight:700;color:var(--accent);margin-top:2px}
+#saveStatus{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.readerbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.readerbar .rlabel{font-size:12.5px;font-weight:800;color:var(--muted)}
+.readerbar .spacer{flex:1}
+.rbtn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;min-height:40px}
+.rbtn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.viewerwrap.sepia{background:#e9dfc9}
+.viewerwrap.night{background:#111}
+.viewerwrap.sepia .pageimg,.viewerwrap.sepia .contcanvas{filter:sepia(.45) contrast(.96) brightness(1.03)}
+.viewerwrap.night .pageimg,.viewerwrap.night .contcanvas{filter:invert(.92) hue-rotate(180deg) brightness(.92) contrast(.95)}
+#continuous{display:none;flex-direction:column;align-items:center;gap:18px}
+#continuous.on{display:flex}
+.contpage{position:relative;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.35);line-height:0;max-width:100%}
+.contpage canvas{display:block;max-width:100%}
+.contlabel{position:absolute;left:0;bottom:0;background:rgba(0,0,0,.68);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:0 9px 0 0;line-height:1.3}
+.thumb .bm{position:absolute;left:3px;top:3px;font-size:13px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.bookmarks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.bookmarks:empty{display:none}
+.handwrite{border:1.5px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:13px;margin-bottom:13px}
+.handwrite h3{font-size:16px;margin-bottom:5px}
+.handwrite p{margin:5px 0;font-size:13.5px}
+.handwrite .bigwrite{width:100%;min-height:54px;font-size:16.5px;border-radius:11px;margin:9px 0 4px}
+.handwrite details{margin-top:9px;font-size:13.5px}
+.handwrite summary{font-weight:800;cursor:pointer;padding:6px 0}
+.handwrite ol{margin:6px 0 4px;padding-left:21px}
+.handwrite li{margin-bottom:6px}
+#composer{position:sticky;bottom:calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:35;background:var(--panel);border:1.5px solid var(--accent);border-radius:13px;padding:12px;box-shadow:var(--shadow);margin-top:12px}
+#commentText{font-size:19px;line-height:1.55;min-height:118px;padding:13px}
+#feedback{font-size:17px;line-height:1.55}
+.annitem{border:1px solid var(--line);border-radius:11px;padding:10px 12px;margin-bottom:8px;background:var(--panel2);width:100%;text-align:left;font-weight:600}
+@media print{.topbar,.leftcol,.rightcol,.toolbar,.thumbs,.pagenav,footer{display:none!important}
+  .layout{display:block}.card{box-shadow:none;border:0}.viewerwrap{max-height:none;overflow:visible;background:#fff}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">✓</div>
+    <div>
+      <h1 data-i18n="appTitle">Assignment Checker</h1>
+      <small data-i18n="appSub">Handwritten Bible assignments · PDF marking</small>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Interface language">
+    <button id="uiEn" class="on" type="button">English</button>
+    <button id="uiMl" type="button" class="ml">മലയാളം</button>
+  </div>
+  <button class="btn" id="verseBtn" type="button" title="Bible verses / വേദവാക്യങ്ങൾ">📖 <span class="ml">വാക്യങ്ങൾ</span></button>
+  <button class="btn" id="newBtn" type="button">＋ <span data-i18n="newAssignment">New assignment</span></button>
+  <button class="btn" id="shareBtn" type="button">↗ <span data-i18n="sharePdf">Share corrected PDF</span></button>
+  <button class="btn primary" id="exportBtn" type="button">⬇ <span data-i18n="exportPdf">Export corrected PDF</span></button>
+</header>
+
+<div class="layout">
+  <!-- LEFT -->
+  <div class="leftcol">
+    <section class="card">
+      <h2 data-i18n="queue">Marking queue</h2>
+      <p class="sub" data-i18n="queueSub">Assignments you are checking in this session.</p>
+      <div class="libtools">
+        <input type="text" id="libSearch" autocomplete="off" placeholder="🔍 Search student / subject / title…">
+        <div class="seg small" role="group" aria-label="Library filter">
+          <button type="button" data-libfilter="all" class="on">All · <span class="ml">എല്ലാം</span></button>
+          <button type="button" data-libfilter="pending">Pending</button>
+          <button type="button" data-libfilter="checking">Checking</button>
+          <button type="button" data-libfilter="checked">Checked ✓</button>
+        </div>
+      </div>
+      <button class="btn primary" id="resumeBtn" type="button" style="width:100%;min-height:50px;margin-bottom:10px">▶ Resume</button>
+      <div class="queue" id="queue"></div>
+      <p id="saveStatus" role="status"></p>
+      <div class="row" style="margin-top:8px">
+        <button class="btn small" id="backupBtn" type="button">⬇ <span data-i18n="backupDrafts">Backup drafts (file)</span></button>
+        <button class="btn small" id="restoreBtn" type="button">⬆ <span data-i18n="restoreDrafts">Restore backup</span></button>
+        <input type="file" id="backupInput" accept="application/json,.json" hidden>
+      </div>
+      <div class="notice warn" data-i18n="sessionNote">Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.</div>
+      <button class="btn danger small" id="clearLibraryBtn" type="button">🗑 <span data-i18n="clearLibrary">Erase saved library from this device</span></button>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="details">Assignment details</h2>
+      <label class="f" for="fStudent" data-i18n="student">Student name</label>
+      <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
+      <div class="row">
+        <div>
+          <label class="f" for="fCourse" data-i18n="course">Class / course</label>
+          <input type="text" id="fCourse" autocomplete="off" placeholder="B.Th. II">
+        </div>
+        <div>
+          <label class="f" for="fDate" data-i18n="date">Date</label>
+          <input type="date" id="fDate">
+        </div>
+      </div>
+      <label class="f" for="fSubject" data-i18n="subject">Subject</label>
+      <input type="text" id="fSubject" autocomplete="off" placeholder="e.g. New Testament / പുതിയ നിയമം">
+      <label class="f" for="fTitle" data-i18n="title">Assignment title / question</label>
+      <input type="text" id="fTitle" autocomplete="off" placeholder="e.g. The parables in Luke 15">
+      <div class="row">
+        <div>
+          <label class="f" for="fLang" data-i18n="assignLang">Assignment language</label>
+          <select id="fLang">
+            <option value="en">English</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="fStatus" data-i18n="status">Status</label>
+          <select id="fStatus">
+            <option value="pending">Pending</option>
+            <option value="checking">Checking</option>
+            <option value="checked">Checked</option>
+          </select>
+        </div>
+      </div>
+      <label class="f" for="fTrans" data-i18n="translation">Bible translation used</label>
+      <select id="fTrans"></select>
+      <div id="transOtherWrap" style="display:none">
+        <label class="f" for="fTransOther" data-i18n="translationOther">Translation name</label>
+        <input type="text" id="fTransOther" autocomplete="off" placeholder="Type the translation">
+      </div>
+      <p class="hint" data-i18n="translationHint">Quoted verses are checked against this translation. Your rubric and judgement govern doctrine — the app assumes no denomination.</p>
+      <button class="btn danger small" id="deleteAssignBtn" type="button" style="margin-top:10px">🗑 <span data-i18n="deleteAssignment">Remove this assignment</span></button>
+    </section>
+  </div>
+
+  <!-- CENTRE -->
+  <main>
+    <section class="card">
+      <h2 data-i18n="uploadTitle">Student's handwritten pages</h2>
+      <p class="sub" data-i18n="uploadSub">Upload the PDF (most common), or photos/scans of each page. Everything stays on this device.</p>
+      <div class="drop" id="drop">
+        <p class="big">📄 <span data-i18n="dropBig">Drop a PDF or page photos here</span></p>
+        <p class="hint" data-i18n="dropHint">Multi-page PDFs are split into pages automatically.</p>
+        <p>
+          <button class="btn primary" id="pickBtn" type="button" data-i18n="chooseFiles">Choose PDF / photos</button>
+          <button class="btn" id="blankBtn" type="button" data-i18n="addBlank">Add blank ruled page</button>
+        </p>
+        <input type="file" id="fileInput" accept="application/pdf,image/*" multiple hidden>
+      </div>
+      <div class="progress" id="progress"><i></i></div>
+      <p class="hint" id="uploadMsg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <div class="readerbar" id="readerBar" aria-label="Reading mode">
+        <span class="rlabel">📖 <span data-i18n="reading">Reading</span></span>
+        <button type="button" class="rbtn on" data-readmode="single">▭ <span data-i18n="singlePage">Single page</span></button>
+        <button type="button" class="rbtn" data-readmode="scroll">⇕ <span data-i18n="scrollPages">Scroll all pages</span></button>
+        <span class="tsep"></span>
+        <button type="button" class="rbtn on" data-readtheme="normal">☀ <span data-i18n="themeNormal">Normal</span></button>
+        <button type="button" class="rbtn" data-readtheme="sepia">🟤 Sepia</button>
+        <button type="button" class="rbtn" data-readtheme="night">🌙 <span data-i18n="themeNight">Night</span></button>
+        <span class="spacer"></span>
+        <button type="button" class="rbtn" id="zoomLockBtn" aria-pressed="false">🔓 <span data-i18n="zoomLock">Lock zoom</span></button>
+        <button type="button" class="rbtn" id="bookmarkBtn" aria-pressed="false">🔖 <span data-i18n="bookmark">Bookmark page</span></button>
+      </div>
+      <div class="toolbar" id="toolbar" role="toolbar" aria-label="Marking tools"></div>
+      <div class="viewerwrap" id="viewerWrap">
+        <div class="empty" id="emptyState">
+          <h3 data-i18n="emptyTitle">No page yet</h3>
+          <p data-i18n="emptySub">Upload the student's PDF above, then mark it here with the red pen, ticks, crosses and pinned comments.</p>
+        </div>
+        <div class="pageholder" id="pageHolder" style="display:none">
+          <canvas id="baseCanvas" class="pageimg"></canvas>
+          <canvas id="overlay"></canvas>
+          <div id="pins"></div>
+        </div>
+        <div id="continuous" aria-label="All pages, continuous scroll"></div>
+      </div>
+      <div class="pagenav">
+        <button class="btn small" id="prevPage" type="button">← <span data-i18n="prev">Prev</span></button>
+        <strong id="pageLabel">—</strong>
+        <button class="btn small" id="nextPage" type="button"><span data-i18n="next">Next</span> →</button>
+        <div class="spacer"></div>
+        <button class="btn small" id="zoomOut" type="button" aria-label="Zoom out">−</button>
+        <span id="zoomLabel" class="hint">100%</span>
+        <button class="btn small" id="zoomIn" type="button" aria-label="Zoom in">＋</button>
+        <button class="btn small" id="rotateBtn" type="button">⟳ <span data-i18n="rotate">Rotate</span></button>
+        <button class="btn small danger" id="delPageBtn" type="button">🗑 <span data-i18n="deletePage">Page</span></button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="bookmarks" id="bookmarkList"></div>
+    </section>
+  </main>
+
+  <!-- RIGHT -->
+  <div class="rightcol">
+    <section class="card">
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab on" data-tab="comments" type="button"><span data-i18n="tabComments">Comments</span><span class="badge" id="commentBadge" style="display:none">0</span></button>
+        <button class="tab" data-tab="marks" type="button" data-i18n="tabMarks">Marks &amp; rubric</button>
+        <button class="tab" data-tab="refs" type="button"><span data-i18n="tabRefs">References</span><span class="badge" id="refBadge" style="display:none">0</span></button>
+        <button class="tab" data-tab="ai" type="button" data-i18n="tabAi">AI-use review</button>
+      </div>
+
+      <!-- COMMENTS -->
+      <div class="panel on" id="panel-comments">
+        <div class="handwrite">
+          <h3>✍️ <span data-i18n="hwTitle">Write comments by hand (Gboard)</span></h3>
+          <p><span class="ml">കമന്റ് ബോക്സിൽ തൊടുക → Gboard-ലെ 🌐 ഗ്ലോബ് കീ അമർത്തി <b>മലയാളം കൈയെഴുത്ത്</b> അല്ലെങ്കിൽ <b>English handwriting</b> തിരഞ്ഞെടുക്കുക → വിരൽകൊണ്ട് എഴുതുക. Gboard അത് ടെക്സ്റ്റാക്കി മാറ്റും.</span></p>
+          <p>Tap the comment box → tap the 🌐 globe key on Gboard → choose <b>Malayalam handwriting</b> or <b>English handwriting</b> → write with your finger and Gboard converts it to text.</p>
+          <div class="seg" role="group" aria-label="Comment writing language">
+            <button id="hwMl" type="button" class="ml">മലയാളം കൈയെഴുത്ത്</button>
+            <button id="hwEn" type="button">English handwriting</button>
+          </div>
+          <button class="btn primary bigwrite" id="addCommentBtn" type="button">✍️ <span data-i18n="addComment">Add a comment — tap the page, then write</span></button>
+          <details>
+            <summary><span class="ml">ആദ്യമായി സജ്ജീകരിക്കുക</span> · One-time Gboard setup on the Tab A9+</summary>
+            <ol>
+              <li>Install <b>Gboard</b> from the Play Store and open it once to enable it.</li>
+              <li>Samsung <b>Settings → General management → Keyboard list and default → Default keyboard → Gboard</b>.</li>
+              <li>Gboard <b>Settings → Languages → Add keyboard → Malayalam → Handwriting</b>, then the same for <b>English → Handwriting</b>.</li>
+              <li>Here, tap the comment box, tap 🌐 on the keyboard to switch to the handwriting layout, and write with your finger. The same works in the Overall feedback box.</li>
+            </ol>
+          </details>
+        </div>
+        <p class="sub" data-i18n="commentsSub">Quick comments (tap to insert):</p>
+        <div class="seg" role="group" aria-label="Quick comment language" style="margin-bottom:4px">
+          <button id="qcEn" type="button">English</button>
+          <button id="qcMl" type="button" class="ml">മലയാളം</button>
+        </div>
+        <div class="chips" id="quickChips"></div>
+        <div id="composer" style="display:none">
+          <div class="notice info" id="composerMeta"></div>
+          <label class="f" for="commentText" data-i18n="commentLabel">Comment for the student</label>
+          <textarea id="commentText" rows="4" lang="ml" autocapitalize="sentences" spellcheck="true" enterkeyhint="done" placeholder="✍️ ഇവിടെ തൊട്ട് Gboard കൈയെഴുത്തിൽ എഴുതുക… / Tap here and write with Gboard handwriting…"></textarea>
+          <p class="hint" id="hwHint">🌐 <span class="ml">ഭാഷ മാറ്റാൻ Gboard-ലെ ഗ്ലോബ് കീ അമർത്തുക</span> · Press the globe key on Gboard to switch Malayalam / English handwriting.</p>
+          <div class="row" style="margin-top:8px">
+            <button class="btn primary" id="saveComment" type="button" data-i18n="saveComment">Save comment</button>
+            <button class="btn" id="cancelComment" type="button" data-i18n="cancel">Cancel</button>
+            <button class="btn danger" id="deleteComment" type="button" style="display:none" data-i18n="delete">Delete</button>
+          </div>
+        </div>
+        <h3 style="margin:16px 0 8px;font-size:15px" data-i18n="allComments">All comments</h3>
+        <div id="commentList"></div>
+        <h3 style="margin:16px 0 8px;font-size:15px">🖍 <span data-i18n="allAnnotations">Marks on pages (tap to jump)</span></h3>
+        <div id="annotationList"></div>
+      </div>
+
+      <!-- MARKS -->
+      <div class="panel" id="panel-marks">
+        <p class="sub" data-i18n="rubricSub">Rubric for biblical work — adjust the maximums to match your college's scheme.</p>
+        <div id="rubric"></div>
+        <div class="totalbar">
+          <div><div class="hint" data-i18n="total">Total</div><span class="big" id="totalBig">0</span> <span id="totalOf">/ 100</span></div>
+          <div class="spacer" style="flex:1"></div>
+          <div style="text-align:right"><div class="hint" data-i18n="percent">Percentage</div><span class="big" id="pctBig">0%</span></div>
+        </div>
+        <h3 style="margin:14px 0 8px;font-size:15px" data-i18n="questionMarks">Marks per question (optional)</h3>
+        <div id="qmarks"></div>
+        <button class="btn small" id="addQ" type="button">＋ <span data-i18n="addQuestion">Add question</span></button>
+        <span class="hint" id="qTotal"></span>
+        <label class="f" for="feedback" data-i18n="overallFeedback">Overall feedback to the student</label>
+        <textarea id="feedback" rows="5" autocapitalize="sentences" spellcheck="true" placeholder="Strengths, what to improve, encouragement… / ശക്തികൾ, മെച്ചപ്പെടുത്തേണ്ടവ…"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="copySummary" type="button">⧉ <span data-i18n="copySummary">Copy marks &amp; comments as text</span></button>
+        </div>
+      </div>
+
+      <!-- REFERENCES -->
+      <div class="panel" id="panel-refs">
+        <p class="sub" data-i18n="refsSub">Tap 📖 on any reference to see the verses in Malayalam, or type a reference below. Then record your check.</p>
+        <div class="verselookup">
+          <label for="verseLookupInput">📖 <span class="ml">വാക്യം നോക്കുക</span> · Look up a verse</label>
+          <div class="row">
+            <input type="text" id="verseLookupInput" list="bookList" autocomplete="off"
+              placeholder="യോഹന്നാൻ 3:16" aria-label="Bible reference">
+            <button class="btn primary" id="verseLookupBtn" type="button" style="flex:0 0 auto">
+              <span class="ml">കാണുക</span> · Show</button>
+          </div>
+          <div class="examplechips" id="verseExamples"></div>
+          <p class="hint"><span class="ml">കൈയെഴുത്ത് പേജിലെ റഫറൻസ് വായിച്ച് ഇവിടെ ടൈപ്പ് ചെയ്യുക. വാക്യങ്ങൾ മലയാളത്തിൽ (IRV) കാണിക്കും.</span><br>
+            Handwritten references can't be tapped on the page — type the reference here. Verses show in Malayalam (IRV) by default.</p>
+        </div>
+        <div id="refList"></div>
+        <button class="btn small" id="addRef" type="button">＋ <span data-i18n="addRef">Add reference check</span></button>
+        <datalist id="bookList"></datalist>
+        <div class="notice info" id="refSummary" style="display:none"></div>
+      </div>
+
+      <!-- AI REVIEW -->
+      <div class="panel" id="panel-ai">
+        <div class="notice warn">
+          <strong data-i18n="aiWarnTitle">Indicators only — never proof.</strong>
+          <span data-i18n="aiWarn">No tool can reliably prove AI use, and handwriting proves nothing about who composed the text. Use this as a private prompt to look closer and talk with the student, not as a verdict.</span>
+        </div>
+        <p class="sub" data-i18n="aiSub">Tick anything you actually observe in this submission:</p>
+        <div id="aiChecks"></div>
+        <label class="f" data-i18n="concernLevel">Your concern level</label>
+        <div class="levels" id="aiLevels">
+          <button class="level" data-level="low" type="button" data-i18n="levelLow">Low</button>
+          <button class="level" data-level="check" type="button" data-i18n="levelCheck">Check further</button>
+          <button class="level" data-level="high" type="button" data-i18n="levelHigh">High concern</button>
+        </div>
+        <label class="f" for="aiEvidence" data-i18n="evidence">Evidence notes (private)</label>
+        <textarea id="aiEvidence" rows="4" placeholder="What exactly did you observe? Page / line, wording, references…"></textarea>
+        <h3 style="margin:14px 0 4px;font-size:15px" data-i18n="followUpTitle">Suggested follow-ups</h3>
+        <ul class="followups" id="followUps"></ul>
+        <label class="switchrow">
+          <input type="checkbox" id="aiInclude">
+          <span><strong data-i18n="aiIncludeLabel">Include this review in the exported PDF</strong><br>
+          <span class="hint" data-i18n="aiIncludeHint">Off by default — the review stays internal and is left out of the student's copy unless you switch this on.</span></span>
+        </label>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer data-i18n="footer">Corrected PDFs include your pen marks, numbered comment pins, rubric, feedback and reference-check notes. The AI-use review is excluded unless you explicitly include it.</footer>
+
+<button id="selectionVerseBtn" type="button">📖 <span class="ml">തിരഞ്ഞെടുത്ത വാക്യം കാണുക</span> · Show selected verse</button>
+<div class="versebackdrop" id="verseBackdrop"></div>
+<section class="versesheet" id="verseSheet" role="dialog" aria-modal="true" aria-labelledby="verseSheetTitle" aria-hidden="true">
+  <div class="versehead">
+    <div class="verseheadtop">
+      <div style="flex:1;min-width:0">
+        <h2 id="verseSheetTitle">📖 <span class="ml">വേദവാക്യങ്ങൾ</span> · Bible verses</h2>
+        <p class="sub"><span class="ml">മലയാളത്തിൽ കാണിക്കുന്നു</span> · Malayalam by default</p>
+      </div>
+      <button class="verseclose" id="verseClose" type="button" aria-label="Close verse panel">×</button>
+    </div>
+  </div>
+  <div class="versebody" id="verseBody">
+    <div class="verselookup">
+      <label for="versePanelInput"><span class="ml">റഫറൻസ്</span> · Reference</label>
+      <div class="row">
+        <input type="text" id="versePanelInput" list="bookList" autocomplete="off"
+          placeholder="യോഹന്നാൻ 3:16" aria-label="Bible reference">
+        <button class="btn primary" id="versePanelBtn" type="button" style="flex:0 0 auto">
+          <span class="ml">കാണുക</span> · Show</button>
+      </div>
+      <div class="examplechips" id="versePanelExamples"></div>
+    </div>
+    <div class="transseg" id="verseTransSeg" role="group" aria-label="Verse translation"></div>
+    <div id="verseResult" aria-live="polite"></div>
+  </div>
+</section>
+<div id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var uid=function(){return Math.random().toString(36).slice(2,10)};
+
+/* ---------------- i18n ---------------- */
+var I18N={
+en:{appTitle:"Assignment Checker",appSub:"Handwritten Bible assignments · PDF marking",newAssignment:"New assignment",
+exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignment library",queueSub:"Saved on this device — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this device",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — tap the page, then write",allAnnotations:"Marks on pages (tap to jump)",
+sessionNote:"Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.",backupDrafts:"Backup drafts (file)",restoreDrafts:"Restore backup",
+details:"Assignment details",student:"Student name",course:"Class / course",date:"Date",subject:"Subject",
+title:"Assignment title / question",assignLang:"Assignment language",status:"Status",translation:"Bible translation used",
+translationOther:"Translation name",translationHint:"Quoted verses are checked against this translation. Your rubric and judgement govern doctrine — the app assumes no denomination.",
+deleteAssignment:"Remove this assignment",uploadTitle:"Student's handwritten pages",
+uploadSub:"Upload the PDF (most common), or photos/scans of each page. Everything stays on this device.",
+dropBig:"Drop a PDF or page photos here",dropHint:"Multi-page PDFs are split into pages automatically.",
+chooseFiles:"Choose PDF / photos",addBlank:"Add blank ruled page",emptyTitle:"No page yet",
+emptySub:"Upload the student's PDF above, then mark it here with the red pen, ticks, crosses and pinned comments.",
+prev:"Prev",next:"Next",rotate:"Rotate",deletePage:"Page",tabComments:"Comments",tabMarks:"Marks & rubric",
+tabRefs:"References",tabAi:"AI-use review",
+commentsSub:"Quick comments (tap to insert into the comment box):",
+commentLabel:"Comment for the student",saveComment:"Save comment",cancel:"Cancel",delete:"Delete",allComments:"All comments",
+rubricSub:"Rubric for biblical work — adjust the maximums to match your college's scheme.",total:"Total",percent:"Percentage",
+questionMarks:"Marks per question (optional)",addQuestion:"Add question",overallFeedback:"Overall feedback to the student",
+copySummary:"Copy marks & comments as text",
+refsSub:"Tap 📖 on any reference to see the verses in Malayalam, or type a reference below. Then record your check.",
+addRef:"Add reference check",aiWarnTitle:"Indicators only — never proof.",
+aiWarn:"No tool can reliably prove AI use, and handwriting proves nothing about who composed the text. Use this as a private prompt to look closer and talk with the student, not as a verdict.",
+aiSub:"Tick anything you actually observe in this submission:",concernLevel:"Your concern level",levelLow:"Low",
+levelCheck:"Check further",levelHigh:"High concern",evidence:"Evidence notes (private)",followUpTitle:"Suggested follow-ups",
+aiIncludeLabel:"Include this review in the exported PDF",
+aiIncludeHint:"Off by default — the review stays internal and is left out of the student's copy unless you switch this on.",
+footer:"Corrected PDFs include your pen marks, numbered comment pins, rubric, feedback and reference-check notes. The AI-use review is excluded unless you explicitly include it."},
+ml:{appTitle:"അസൈൻമെന്റ് ചെക്കർ",appSub:"കൈയെഴുത്ത് ബൈബിൾ അസൈൻമെന്റുകൾ · PDF തിരുത്തൽ",newAssignment:"പുതിയ അസൈൻമെന്റ്",
+exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റ് ലൈബ്രറി",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — പേജിൽ തൊട്ട് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
+sessionNote:"ഈ ടാബിൽ മാത്രം സ്വയം സൂക്ഷിക്കുന്നു (IndexedDB) — സെർവറിലേക്ക് ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല. Chrome സൈറ്റ് ഡാറ്റ മായ്ച്ചാൽ, മറ്റൊരു ബ്രൗസർ/ഉപകരണം ഉപയോഗിച്ചാൽ, അല്ലെങ്കിൽ private/incognito മോഡിൽ ഈ ഡ്രാഫ്റ്റുകൾ നഷ്ടപ്പെടാം. എക്സ്പോർട്ട്/പങ്കിട്ട തിരുത്തിയ PDF ആണ് സ്ഥിരം പകർപ്പ്.",backupDrafts:"ഡ്രാഫ്റ്റ് ബാക്കപ്പ് (ഫയൽ)",restoreDrafts:"ബാക്കപ്പ് തിരിച്ചെടുക്കുക",
+details:"അസൈൻമെന്റ് വിവരങ്ങൾ",student:"വിദ്യാർത്ഥിയുടെ പേര്",course:"ക്ലാസ് / കോഴ്സ്",date:"തീയതി",subject:"വിഷയം",
+title:"അസൈൻമെന്റ് തലക്കെട്ട് / ചോദ്യം",assignLang:"അസൈൻമെന്റ് ഭാഷ",status:"നില",translation:"ഉപയോഗിച്ച ബൈബിൾ പരിഭാഷ",
+translationOther:"പരിഭാഷയുടെ പേര്",translationHint:"ഉദ്ധരിച്ച വാക്യങ്ങൾ ഈ പരിഭാഷയുമായി പരിശോധിക്കുന്നു. സിദ്ധാന്തത്തിൽ നിങ്ങളുടെ റൂബ്രിക്കും വിവേചനവുമാണ് പ്രധാനം.",
+deleteAssignment:"ഈ അസൈൻമെന്റ് നീക്കുക",uploadTitle:"വിദ്യാർത്ഥിയുടെ കൈയെഴുത്ത് പേജുകൾ",
+uploadSub:"PDF അപ്‌ലോഡ് ചെയ്യുക, അല്ലെങ്കിൽ ഓരോ പേജിന്റെയും ഫോട്ടോകൾ. എല്ലാം ഈ ഉപകരണത്തിൽ തന്നെ നിൽക്കുന്നു.",
+dropBig:"PDF അല്ലെങ്കിൽ പേജ് ഫോട്ടോകൾ ഇവിടെ ഇടുക",dropHint:"ഒന്നിലധികം പേജുള്ള PDF സ്വയം പേജുകളായി വേർതിരിയും.",
+chooseFiles:"PDF / ഫോട്ടോകൾ തിരഞ്ഞെടുക്കുക",addBlank:"വരയിട്ട ശൂന്യ പേജ് ചേർക്കുക",emptyTitle:"ഇതുവരെ പേജില്ല",
+emptySub:"വിദ്യാർത്ഥിയുടെ PDF മുകളിൽ അപ്‌ലോഡ് ചെയ്യുക, എന്നിട്ട് ചുവന്ന പേന, ടിക്ക്, ക്രോസ്, കമന്റുകൾ എന്നിവകൊണ്ട് തിരുത്തുക.",
+prev:"മുമ്പ്",next:"അടുത്ത്",rotate:"തിരിക്കുക",deletePage:"പേജ്",tabComments:"അഭിപ്രായങ്ങൾ",tabMarks:"മാർക്കും റൂബ്രിക്കും",
+tabRefs:"റഫറൻസുകൾ",tabAi:"AI ഉപയോഗ പരിശോധന",
+commentsSub:"വേഗത്തിലുള്ള അഭിപ്രായങ്ങൾ (കമന്റ് ബോക്സിൽ ചേർക്കാൻ തൊടുക):",
+commentLabel:"വിദ്യാർത്ഥിക്കുള്ള അഭിപ്രായം",saveComment:"അഭിപ്രായം സൂക്ഷിക്കുക",cancel:"റദ്ദാക്കുക",delete:"ഇല്ലാതാക്കുക",allComments:"എല്ലാ അഭിപ്രായങ്ങളും",
+rubricSub:"ബൈബിൾ ജോലിക്കുള്ള റൂബ്രിക് — നിങ്ങളുടെ കോളേജിന്റെ രീതിക്കനുസരിച്ച് പരമാവധി മാർക്ക് മാറ്റുക.",total:"ആകെ",percent:"ശതമാനം",
+questionMarks:"ഓരോ ചോദ്യത്തിനുമുള്ള മാർക്ക് (ഐച്ഛികം)",addQuestion:"ചോദ്യം ചേർക്കുക",overallFeedback:"വിദ്യാർത്ഥിക്കുള്ള പൊതു അഭിപ്രായം",
+copySummary:"മാർക്കും അഭിപ്രായങ്ങളും ടെക്സ്റ്റായി പകർത്തുക",
+refsSub:"ഏതെങ്കിലും റഫറൻസിലെ 📖 തൊട്ടാൽ വാക്യങ്ങൾ മലയാളത്തിൽ കാണാം; അല്ലെങ്കിൽ താഴെ റഫറൻസ് ടൈപ്പ് ചെയ്യുക. എന്നിട്ട് പരിശോധന രേഖപ്പെടുത്തുക.",
+addRef:"റഫറൻസ് പരിശോധന ചേർക്കുക",aiWarnTitle:"സൂചനകൾ മാത്രം — ഒരിക്കലും തെളിവല്ല.",
+aiWarn:"AI ഉപയോഗം വിശ്വസനീയമായി തെളിയിക്കാൻ ഒരു ഉപകരണത്തിനും കഴിയില്ല; കൈയെഴുത്ത് ആരാണ് എഴുതിയതെന്ന് തെളിയിക്കുന്നില്ല. വിദ്യാർത്ഥിയുമായി സംസാരിക്കാനുള്ള സ്വകാര്യ സൂചനയായി മാത്രം ഉപയോഗിക്കുക.",
+aiSub:"ഈ സമർപ്പണത്തിൽ യഥാർത്ഥത്തിൽ കാണുന്നത് ടിക്ക് ചെയ്യുക:",concernLevel:"നിങ്ങളുടെ ആശങ്കയുടെ നില",levelLow:"കുറവ്",
+levelCheck:"കൂടുതൽ പരിശോധിക്കുക",levelHigh:"ഉയർന്ന ആശങ്ക",evidence:"തെളിവ് കുറിപ്പുകൾ (സ്വകാര്യം)",followUpTitle:"നിർദ്ദേശിച്ച തുടർ നടപടികൾ",
+aiIncludeLabel:"ഈ പരിശോധന എക്സ്പോർട്ട് ചെയ്യുന്ന PDF-ൽ ഉൾപ്പെടുത്തുക",
+aiIncludeHint:"സ്ഥിരമായി ഓഫ് — നിങ്ങൾ ഓൺ ചെയ്യാത്തിടത്തോളം ഇത് വിദ്യാർത്ഥിയുടെ പകർപ്പിൽ ഉണ്ടാകില്ല.",
+footer:"തിരുത്തിയ PDF-ൽ പേന അടയാളങ്ങൾ, നമ്പറിട്ട കമന്റുകൾ, റൂബ്രിക്, അഭിപ്രായം, റഫറൻസ് കുറിപ്പുകൾ എന്നിവ ഉണ്ടാകും. AI പരിശോധന പ്രത്യേകം ഉൾപ്പെടുത്തിയാൽ മാത്രം."}
+};
+var uiLang="en";
+function t(k){return (I18N[uiLang]&&I18N[uiLang][k])||I18N.en[k]||k}
+function applyI18n(){
+  document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"))});
+  $("uiEn").classList.toggle("on",uiLang==="en");$("uiMl").classList.toggle("on",uiLang==="ml");
+  document.documentElement.lang=uiLang==="ml"?"ml":"en";
+}
+
+/* ---------------- reference data ---------------- */
+var QUICK={
+en:["Good interpretation","Good personal application","Support this with Scripture","Explain the context",
+"Reference incorrect","Verse used out of context","Check the wording in your translation","Well explained",
+"Needs more evidence","Unclear — please clarify","Incomplete answer","Good structure","Good use of cross-references",
+"Spelling / grammar — check this line"],
+ml:["നല്ല വ്യാഖ്യാനം","നല്ല വ്യക്തിപരമായ പ്രയോഗം","വേദവാക്യം കൊണ്ട് ഇതിനെ പിന്തുണയ്ക്കുക","സന്ദർഭം വിശദീകരിക്കുക",
+"റഫറൻസ് തെറ്റാണ്","വാക്യം സന്ദർഭത്തിന് പുറത്താണ് ഉപയോഗിച്ചിരിക്കുന്നത്","നിങ്ങളുടെ പരിഭാഷയിലെ വാക്കുകൾ പരിശോധിക്കുക",
+"നന്നായി വിശദീകരിച്ചിരിക്കുന്നു","കൂടുതൽ തെളിവുകൾ വേണം","വ്യക്തമല്ല — ദയവായി വ്യക്തമാക്കുക","അപൂർണ്ണമായ ഉത്തരം",
+"നല്ല ഘടന","മറ്റ് വാക്യങ്ങളുടെ നല്ല ഉപയോഗം","അക്ഷരത്തെറ്റ് / വ്യാകരണം — ഈ വരി പരിശോധിക്കുക"]};
+var TRANSLATIONS=[
+ {g:"English translations",items:["KJV — King James Version","NKJV — New King James Version","NIV — New International Version",
+ "ESV — English Standard Version","NLT — New Living Translation","NASB — New American Standard Bible","CSB — Christian Standard Bible",
+ "AMP — Amplified Bible","NRSV — New Revised Standard Version","The Message"]},
+ {g:"മലയാളം പരിഭാഷകൾ (Malayalam)",items:["സത്യവേദപുസ്തകം — Malayalam Bible (BSI)","പി.ഒ.സി. ബൈബിൾ — POC Bible",
+ "വിശുദ്ധ ബൈബിൾ — Indian Revised Version (Malayalam)","മലയാളം ഈസി-ടു-റീഡ് — Easy-to-Read Version (Malayalam)"]},
+ {g:"Other",items:["Other / മറ്റൊന്ന്"]}];
+var RUBRIC=[
+ {key:"accuracy",en:"Biblical accuracy",ml:"ബൈബിൾ കൃത്യത",hintEn:"Facts, references and quotations are correct",hintMl:"വസ്തുതകളും റഫറൻസുകളും ഉദ്ധരണികളും ശരിയാണ്",max:25},
+ {key:"interpretation",en:"Interpretation & context",ml:"വ്യാഖ്യാനവും സന്ദർഭവും",hintEn:"Passage understood in its context",hintMl:"ഭാഗം അതിന്റെ സന്ദർഭത്തിൽ മനസ്സിലാക്കിയിരിക്കുന്നു",max:25},
+ {key:"structure",en:"Structure",ml:"ഘടന",hintEn:"Clear order, introduction and conclusion",hintMl:"വ്യക്തമായ ക്രമം, ആമുഖം, ഉപസംഹാരം",max:15},
+ {key:"application",en:"Application / reflection",ml:"പ്രയോഗം / ചിന്ത",hintEn:"Personal, thoughtful application",hintMl:"വ്യക്തിപരവും ചിന്താപൂർവ്വവുമായ പ്രയോഗം",max:20},
+ {key:"presentation",en:"Presentation & language",ml:"അവതരണവും ഭാഷയും",hintEn:"Handwriting, spelling, grammar",hintMl:"കൈയെഴുത്ത്, അക്ഷരവിന്യാസം, വ്യാകരണം",max:15}];
+var AI_ITEMS=[
+ {key:"polished",en:"Unusually polished or generic language for this student's level",ml:"വിദ്യാർത്ഥിയുടെ നിലയ്ക്ക് അസാധാരണമാംവിധം മിനുക്കിയ / പൊതുവായ ഭാഷ",hintEn:"Fluent, vague phrasing with few concrete details from class or text.",hintMl:"ക്ലാസിൽ നിന്നോ പാഠത്തിൽ നിന്നോ ഉള്ള വിശദാംശങ്ങൾ കുറവ്."},
+ {key:"template",en:"Template-like structure",ml:"ടെംപ്ലേറ്റ് പോലുള്ള ഘടന",hintEn:"Generic headings and flow that could fit almost any topic.",hintMl:"ഏത് വിഷയത്തിനും ചേരുന്ന പൊതു തലക്കെട്ടുകളും ഒഴുക്കും."},
+ {key:"beyond",en:"Content well beyond what was taught",ml:"പഠിപ്പിച്ചതിനേക്കാൾ വളരെ മുന്നിലുള്ള ഉള്ളടക്കം",hintEn:"Concepts, terms or sources not covered and not in the reading list.",hintMl:"പഠിപ്പിക്കാത്തതും വായനാ പട്ടികയിലില്ലാത്തതുമായ ആശയങ്ങൾ."},
+ {key:"style",en:"Style inconsistent with the student's known work",ml:"വിദ്യാർത്ഥിയുടെ അറിയപ്പെടുന്ന ജോലിയുമായി ചേരാത്ത ശൈലി",hintEn:"Vocabulary, sentence length or argument style unlike their class work.",hintMl:"ക്ലാസ് ജോലിയിൽ നിന്ന് വ്യത്യസ്തമായ പദാവലിയും ശൈലിയും."},
+ {key:"refs",en:"Hallucinated or unverifiable references",ml:"ഇല്ലാത്തതോ പരിശോധിക്കാനാവാത്തതോ ആയ റഫറൻസുകൾ",hintEn:"Verses that don't exist, wrong wording, or books/authors you cannot find.",hintMl:"ഇല്ലാത്ത വാക്യങ്ങൾ, തെറ്റായ വാക്കുകൾ, കണ്ടെത്താനാവാത്ത പുസ്തകങ്ങൾ."},
+ {key:"question",en:"Answers a slightly different question than asked",ml:"ചോദിച്ചതിൽ നിന്ന് അല്പം വ്യത്യസ്തമായ ചോദ്യത്തിന് ഉത്തരം",hintEn:"A polished answer to a neighbouring topic; key parts of the set question missing.",hintMl:"അടുത്ത വിഷയത്തിന് നല്ല ഉത്തരം; ചോദ്യത്തിന്റെ പ്രധാന ഭാഗങ്ങൾ ഇല്ല."},
+ {key:"working",en:"No working / scratch work where you would expect it",ml:"പ്രതീക്ഷിക്കുന്നിടത്ത് പ്രവർത്തന കുറിപ്പുകളില്ല",hintEn:"No drafts, notes, rough references or crossings-out in a long piece.",hintMl:"നീണ്ട എഴുത്തിൽ ഡ്രാഫ്റ്റുകളോ കുറിപ്പുകളോ ഇല്ല."}];
+var FOLLOWUPS={
+en:["Ask the student to explain two or three key points orally, in their own words.",
+"Ask them to rewrite one section in class, without notes, and compare.",
+"Ask to see their notes, drafts or the sources they used.",
+"Walk through one cited reference together: find it, read the context, explain why they chose it.",
+"If concern remains, follow your college's academic-integrity process — don't rely on this checklist alone."],
+ml:["രണ്ടോ മൂന്നോ പ്രധാന കാര്യങ്ങൾ സ്വന്തം വാക്കുകളിൽ വാക്കാൽ വിശദീകരിക്കാൻ വിദ്യാർത്ഥിയോട് ആവശ്യപ്പെടുക.",
+"കുറിപ്പുകളില്ലാതെ ഒരു ഭാഗം ക്ലാസിൽ വീണ്ടും എഴുതാൻ ആവശ്യപ്പെട്ട് താരതമ്യം ചെയ്യുക.",
+"അവരുടെ കുറിപ്പുകൾ, ഡ്രാഫ്റ്റുകൾ അല്ലെങ്കിൽ ഉപയോഗിച്ച ഉറവിടങ്ങൾ കാണാൻ ആവശ്യപ്പെടുക.",
+"ഉദ്ധരിച്ച ഒരു റഫറൻസ് ഒരുമിച്ച് പരിശോധിക്കുക: കണ്ടെത്തുക, സന്ദർഭം വായിക്കുക, എന്തുകൊണ്ട് തിരഞ്ഞെടുത്തുവെന്ന് വിശദീകരിപ്പിക്കുക.",
+"ആശങ്ക തുടരുകയാണെങ്കിൽ കോളേജിന്റെ അക്കാദമിക് സമഗ്രതാ നടപടി പിന്തുടരുക — ഈ പട്ടിക മാത്രം ആശ്രയിക്കരുത്."]};
+var BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth","1 Samuel","2 Samuel","1 Kings","2 Kings",
+"1 Chronicles","2 Chronicles","Ezra","Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Songs","Isaiah","Jeremiah",
+"Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos","Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah",
+"Malachi","Matthew","Mark","Luke","John","Acts","Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians",
+"Colossians","1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon","Hebrews","James","1 Peter","2 Peter",
+"1 John","2 John","3 John","Jude","Revelation",
+"ഉല്പത്തി","പുറപ്പാട്","ലേവ്യപുസ്തകം","സംഖ്യാപുസ്തകം","ആവർത്തനം","യോശുവ","ന്യായാധിപന്മാർ","രൂത്ത്","1 ശമൂവേൽ","2 ശമൂവേൽ",
+"സങ്കീർത്തനങ്ങൾ","സദൃശവാക്യങ്ങൾ","സഭാപ്രസംഗി","യെശയ്യാവ്","യിരെമ്യാവ്","ദാനീയേൽ","മത്തായി","മർക്കൊസ്","ലൂക്കൊസ്","യോഹന്നാൻ",
+"പ്രവൃത്തികൾ","റോമർ","1 കൊരിന്ത്യർ","2 കൊരിന്ത്യർ","ഗലാത്യർ","എഫെസ്യർ","ഫിലിപ്പിയർ","കൊലൊസ്സ്യർ","എബ്രായർ","യാക്കോബ്","1 പത്രൊസ്","വെളിപ്പാട്"];
+
+/* ---------------- state ---------------- */
+function newAssignment(){
+  var rubric={};RUBRIC.forEach(function(r){rubric[r.key]={got:"",max:r.max}});
+  return{id:uid(),student:"",course:"",date:new Date().toISOString().slice(0,10),subject:"",title:"",
+    lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",
+    pages:[],pageIdx:0,updatedAt:Date.now(),rubric:rubric,qmarks:[],feedback:"",references:[],
+    ai:{checks:{},level:"",evidence:"",include:false}};
+}
+var assignments=[newAssignment()],currentId=assignments[0].id;
+var tool="pen",penColor="#c81e1e",zoom=1,qcLang="en";
+var pendingPin=null,editingComment=null;
+var readMode="single",readTheme="normal",zoomLocked=false;
+var libFilter="all",libSearch="";
+var suppressScrollUntil=0;
+
+/* ---------------- autosave / library storage ----------------
+   Drafts live only in this browser (localStorage on this tab).
+   Nothing is uploaded. Page images are stored as a reduced-size
+   copy so several assignments fit the browser quota. */
+var STORE_KEY="assignmentChecker.library.v1";
+var saveTimer=null,lastSavedJson="",storageFull=false,libraryLoaded=false;
+function storedPageSrc(pg){
+  if(pg._storedSrc)return pg._storedSrc;
+  try{
+    var scale=Math.min(1,1500/Math.max(pg.w,pg.h));
+    var c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(pg.w*scale));c.height=Math.max(1,Math.round(pg.h*scale));
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    x.drawImage(pg.img,0,0,c.width,c.height);
+    pg._storedSrc=c.toDataURL("image/jpeg",0.8);
+  }catch(e){pg._storedSrc=pg.img.src||""}
+  return pg._storedSrc;
+}
+function thumbSrc(pg){
+  if(pg._thumbSrc)return pg._thumbSrc;
+  if(!pg.img.src||!pg.img.naturalWidth)return pg.img.src||"";
+  try{
+    var c=document.createElement("canvas");
+    c.width=180;c.height=Math.max(1,Math.round(180*pg.h/pg.w));
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    x.drawImage(pg.img,0,0,c.width,c.height);
+    pg._thumbSrc=c.toDataURL("image/jpeg",0.72);
+  }catch(e){return pg.img.src}
+  return pg._thumbSrc;
+}
+/* Everything needed to reopen exactly where the tutor stopped:
+   details, status, pages (images), pins/comments, pen/highlight/
+   tick/cross marks, rubric, per-question marks, feedback,
+   reference checks, AI-use review, bookmarks, page + zoom. */
+function serializeLibraryData(withImages,forBackup){
+  return{v:2,savedAt:Date.now(),currentId:currentId,uiLang:uiLang,qcLang:qcLang,
+    tool:tool,penColor:penColor,
+    reader:{mode:readMode,theme:readTheme,zoom:zoom,zoomLocked:zoomLocked},
+    assignments:assignments.map(function(a){
+      var out={id:a.id,student:a.student,course:a.course,date:a.date,subject:a.subject,
+        title:a.title,lang:a.lang,status:a.status,translation:a.translation,
+        translationOther:a.translationOther,pageIdx:a.pageIdx,updatedAt:a.updatedAt||0,
+        pdfName:a.pdfName||"",
+        rubric:a.rubric,qmarks:a.qmarks,feedback:a.feedback,references:a.references,ai:a.ai,
+        pages:a.pages.map(function(pg){
+          return{id:pg.id,w:pg.w,h:pg.h,name:pg.name,bookmark:!!pg.bookmark,
+            src:withImages?storedPageSrc(pg):"",
+            annotations:pg.annotations,comments:pg.comments};
+        })};
+      /* The original PDF Blob goes to IndexedDB only — it cannot
+         live in localStorage or in the JSON backup file. */
+      if(!forBackup&&a.pdfBlob)out.pdfBlob=a.pdfBlob;
+      return out;
+    })};
+}
+function setSaveStatus(msg){var el=$("saveStatus");if(el)el.textContent=msg}
+function savedStatusText(){
+  var d=new Date();
+  return (uiLang==="ml"?"✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ":"✓ Saved on this device • ")+
+    d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+}
+function withTimeout(promise,ms){
+  return Promise.race([promise,new Promise(function(_,rej){
+    setTimeout(function(){rej(new Error("storage-timeout"))},ms)})]);
+}
+function idbOpen(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB)return rej(new Error("no-indexeddb"));
+    var req=indexedDB.open("assignment-checker-db",1);
+    req.onupgradeneeded=function(){req.result.createObjectStore("kv")};
+    req.onsuccess=function(){res(req.result)};
+    req.onerror=function(){rej(req.error)};
+    req.onblocked=function(){rej(new Error("idb-blocked"))};
+  });
+}
+function idbPut(data){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction("kv","readwrite");
+      tx.objectStore("kv").put(data,"library");
+      tx.oncomplete=function(){db.close();res()};
+      tx.onerror=function(){db.close();rej(tx.error)};
+      tx.onabort=function(){db.close();rej(tx.error||new Error("idb-abort"))};
+    });
+  });
+}
+function idbGet(){
+  return idbOpen().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction("kv","readonly");
+      var req=tx.objectStore("kv").get("library");
+      req.onsuccess=function(){db.close();res(req.result||null)};
+      req.onerror=function(){db.close();rej(req.error)};
+    });
+  });
+}
+function idbClear(){
+  return idbOpen().then(function(db){
+    return new Promise(function(res){
+      var tx=db.transaction("kv","readwrite");
+      tx.objectStore("kv").delete("library");
+      tx.oncomplete=function(){db.close();res()};
+      tx.onerror=function(){db.close();res()};
+    });
+  }).catch(function(){});
+}
+function saveNow(){
+  /* Never overwrite a saved library with an untouched blank draft
+     (e.g. if storage was slow to open on this launch). */
+  if(!libraryLoaded&&assignments.length===1&&!assignments[0].pages.length&&
+     !assignments[0].student&&!assignments[0].title)return;
+  var data;
+  try{data=serializeLibraryData(true,false)}catch(e){return}
+  var signature;
+  try{signature=JSON.stringify(serializeLibraryData(true,true))}catch(e){signature=""}
+  if(signature&&signature===lastSavedJson)return;
+  /* Synchronous lite mirror (no page images) so comments/marks/
+     rubric survive even if the tab is killed before the async
+     IndexedDB write lands. */
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(serializeLibraryData(false,true)))}catch(e){}
+  withTimeout(idbPut(data),3000).then(function(){
+    lastSavedJson=signature;storageFull=false;setSaveStatus(savedStatusText());
+  }).catch(function(){
+    /* IndexedDB unavailable/full: try full localStorage, then warn. */
+    try{
+      localStorage.setItem(STORE_KEY,JSON.stringify(serializeLibraryData(true,true)));
+      lastSavedJson=signature;storageFull=false;setSaveStatus(savedStatusText());
+    }catch(quota){
+      storageFull=true;
+      setSaveStatus(uiLang==="ml"?
+        "⚠ സ്റ്റോറേജ് നിറഞ്ഞു/ലഭ്യമല്ല — അഭിപ്രായങ്ങളും മാർക്കും സൂക്ഷിക്കാൻ ശ്രമിച്ചു, പേജ് ചിത്രങ്ങൾ സൂക്ഷിക്കാനായില്ല. ബാക്കപ്പ് ഫയൽ ഡൗൺലോഡ് ചെയ്യുക / തിരുത്തിയ PDF പങ്കിടുക.":
+        "⚠ Storage full/unavailable — comments & marks kept where possible, page images could not be saved. Download a backup file and share the corrected PDF.");
+    }
+  });
+}
+function scheduleSave(){
+  if(cur())cur().updatedAt=Date.now();
+  clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400);
+}
+function applySaved(data){
+  if(!data||!Array.isArray(data.assignments)||!data.assignments.length)return false;
+  var idMap={};
+  assignments=data.assignments.map(function(a){
+    var base=newAssignment();
+    ["student","course","date","subject","title","translation","translationOther",
+     "feedback","pdfName"].forEach(function(k){
+      if(typeof a[k]==="string")base[k]=a[k]});
+    base.lang=a.lang==="ml"?"ml":"en";
+    base.status=["pending","checking","checked"].indexOf(a.status)>=0?a.status:"pending";
+    base.updatedAt=+a.updatedAt||0;
+    if(a.rubric)RUBRIC.forEach(function(r){
+      if(a.rubric[r.key])base.rubric[r.key]={
+        got:String(a.rubric[r.key].got==null?"":a.rubric[r.key].got),
+        max:String(a.rubric[r.key].max==null?r.max:a.rubric[r.key].max)}});
+    base.qmarks=Array.isArray(a.qmarks)?a.qmarks.map(function(q){return{
+      label:String(q.label||""),got:String(q.got==null?"":q.got),
+      max:String(q.max==null?"":q.max)}}):[];
+    base.references=Array.isArray(a.references)?a.references.map(function(r){return{
+      ref:String(r.ref||""),
+      exists:["unchecked","yes","partly","no"].indexOf(r.exists)>=0?r.exists:"unchecked",
+      wording:["unchecked","yes","partly","no"].indexOf(r.wording)>=0?r.wording:"unchecked",
+      context:["unchecked","yes","partly","no"].indexOf(r.context)>=0?r.context:"unchecked",
+      note:String(r.note||"")}}):[];
+    if(a.ai){
+      base.ai.checks={};
+      AI_ITEMS.forEach(function(item){
+        if(a.ai.checks&&a.ai.checks[item.key])base.ai.checks[item.key]=true});
+      base.ai.level=["low","check","high"].indexOf(a.ai.level)>=0?a.ai.level:"";
+      base.ai.evidence=typeof a.ai.evidence==="string"?a.ai.evidence:"";
+      base.ai.include=!!a.ai.include;
+    }
+    if(a.id)idMap[a.id]=base.id;
+    base.pdfBlob=(typeof Blob!=="undefined"&&a.pdfBlob instanceof Blob)?a.pdfBlob:null;
+    base.pages=(Array.isArray(a.pages)?a.pages:[]).map(function(pg){
+      var img=new Image();
+      var src=(typeof pg.src==="string"&&
+        /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/.test(pg.src))?pg.src:"";
+      var num=function(v,d){v=+v;return isFinite(v)&&v>0?v:d};
+      var pt=function(q){return[Math.min(1,Math.max(0,+q[0]||0)),
+        Math.min(1,Math.max(0,+q[1]||0))]};
+      var annotations=(Array.isArray(pg.annotations)?pg.annotations:[]).filter(function(an){
+        return an&&["stroke","line","stamp"].indexOf(an.type)>=0;
+      }).map(function(an){
+        var color=/^#[0-9a-fA-F]{3,8}$/.test(an.color||"")?an.color:"#c81e1e";
+        if(an.type==="stroke")return{type:"stroke",
+          tool:an.tool==="highlight"?"highlight":"pen",color:color,
+          points:(Array.isArray(an.points)?an.points:[]).map(pt)};
+        if(an.type==="line")return{type:"line",color:color,
+          p1:pt(an.p1||[0,0]),p2:pt(an.p2||[0,0])};
+        return{type:"stamp",kind:an.kind==="tick"?"tick":"cross",color:color,
+          x:Math.min(1,Math.max(0,+an.x||0)),y:Math.min(1,Math.max(0,+an.y||0))};
+      });
+      var comments=(Array.isArray(pg.comments)?pg.comments:[]).map(function(cm){
+        return{id:uid(),x:Math.min(1,Math.max(0,+cm.x||0)),
+          y:Math.min(1,Math.max(0,+cm.y||0)),text:String(cm.text||"")}});
+      var page={id:uid(),img:img,w:num(pg.w,1240),h:num(pg.h,1754),
+        name:String(pg.name||""),bookmark:!!pg.bookmark,
+        annotations:annotations,comments:comments,undo:[],_storedSrc:src};
+      img.onload=function(){if(cur()&&cur().pages.indexOf(page)>=0)renderAll()};
+      if(src)img.src=src;
+      return page;
+    });
+    base.pageIdx=+a.pageIdx||0;
+    base.pageIdx=Math.max(0,Math.min(base.pageIdx||0,Math.max(0,base.pages.length-1)));
+    return base;
+  });
+  currentId=(data.currentId&&idMap[data.currentId])||assignments[0].id;
+  libraryLoaded=true;
+  if(data.uiLang==="ml"||data.uiLang==="en")uiLang=data.uiLang;
+  if(data.qcLang==="ml"||data.qcLang==="en")qcLang=data.qcLang;
+  else qcLang=cur().lang||"en";
+  if(["hand","pen","highlight","line","tick","cross","pin","eraser"].indexOf(data.tool)>=0)
+    tool=data.tool;
+  if(COLORS.some(function(c){return c[0]===data.penColor}))penColor=data.penColor;
+  if(data.reader){
+    readMode=data.reader.mode==="scroll"?"scroll":"single";
+    readTheme=["normal","sepia","night"].indexOf(data.reader.theme)>=0?data.reader.theme:"normal";
+    zoom=Math.min(2.5,Math.max(0.5,+data.reader.zoom||1));
+    zoomLocked=!!data.reader.zoomLocked;
+  }
+  return true;
+}
+function loadLibrary(){
+  /* Never let a blocked IndexedDB (private mode, some WebViews)
+     stop the app opening: fall back to localStorage quickly. */
+  return withTimeout(idbGet(),1500).then(function(data){
+    if(data&&applySaved(data))return true;
+    throw new Error("empty-idb");
+  }).catch(function(){
+    try{
+      var raw=localStorage.getItem(STORE_KEY);
+      if(raw&&applySaved(JSON.parse(raw))){
+        /* Migrate the older localStorage draft into IndexedDB. */
+        lastSavedJson="";setTimeout(saveNow,600);
+        return true;
+      }
+    }catch(e){}
+    return false;
+  });
+}
+
+function cur(){return assignments.filter(function(a){return a.id===currentId})[0]||assignments[0]}
+function curPage(){var a=cur();return a.pages[a.pageIdx]||null}
+function allComments(){var out=[];cur().pages.forEach(function(p,pi){p.comments.forEach(function(c){out.push({c:c,page:pi})})});return out}
+var toastTimer=null;
+function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("show")},3200)}
+
+/* ---------------- queue & details ---------------- */
+function statusLabel(s){return uiLang==="ml"?{pending:"കാത്തിരിക്കുന്നു",checking:"പരിശോധിക്കുന്നു",checked:"പരിശോധിച്ചു"}[s]:
+  {pending:"Pending",checking:"Checking",checked:"Checked"}[s]}
+function renderQueue(){
+  var q=libSearch.trim().toLowerCase();
+  var list=assignments.filter(function(a){
+    if(libFilter!=="all"&&a.status!==libFilter)return false;
+    if(!q)return true;
+    return [a.student,a.course,a.subject,a.title].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  document.querySelectorAll("[data-libfilter]").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-libfilter")===libFilter)});
+  $("queue").innerHTML=list.length?list.map(function(a){
+    var name=a.student||(uiLang==="ml"?"പേരില്ലാത്ത വിദ്യാർത്ഥി":"Unnamed student");
+    var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
+    var meta=[a.course,a.subject,
+      a.pages.length?(a.pages.length+(uiLang==="ml"?" പേജുകൾ":" pages")):"",
+      comments?(comments+(uiLang==="ml"?" അഭിപ്രായങ്ങൾ":" comments")):""].filter(Boolean).join(" · ");
+    var cover=a.pages.length&&a.pages[0].img.src?
+      '<img class="cover" src="'+thumbSrc(a.pages[0])+'" alt="">':
+      '<span class="coverblank" aria-hidden="true">📄</span>';
+    var resume=a.pages.length?
+      '<span class="resume">▶ '+(uiLang==="ml"?"തുടരുക: പേജ് ":"Resume: page ")+
+        (Math.min(a.pageIdx+1,a.pages.length))+" / "+a.pages.length+"</span>":"";
+    return '<button type="button" class="qitem'+(a.id===currentId?" on":"")+'" data-q="'+esc(a.id)+'">'+cover+
+      '<span class="qmain"><b>'+esc(name)+' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+
+      '</span></b><span>'+esc(meta||a.title||"—")+'</span>'+resume+'</span></button>';
+  }).join(""):'<p class="hint">'+(uiLang==="ml"?"ഈ ഫിൽട്ടറിൽ അസൈൻമെന്റുകളില്ല.":"No assignments match this filter.")+'</p>';
+  $("queue").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){switchTo(b.getAttribute("data-q"))}});
+  var a=cur(),rb=$("resumeBtn");
+  if(rb){
+    var who=a.student||a.title||(uiLang==="ml"?"അസൈൻമെന്റ്":"assignment");
+    rb.textContent="▶ "+(uiLang==="ml"?"തുടരുക: ":"Resume: ")+who+
+      (a.pages.length?(" · "+(uiLang==="ml"?"പേജ് ":"page ")+
+        Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length+" · "+statusLabel(a.status)):
+        (" · "+(uiLang==="ml"?"പേജുകൾ ചേർക്കുക":"add pages")));
+  }
+}
+function fillTranslations(){
+  $("fTrans").innerHTML=TRANSLATIONS.map(function(g){
+    return '<optgroup label="'+esc(g.g)+'">'+g.items.map(function(i){
+      return '<option value="'+esc(i)+'">'+esc(i)+'</option>'}).join("")+"</optgroup>"}).join("");
+}
+function syncDetails(){
+  var a=cur();
+  $("fStudent").value=a.student;$("fCourse").value=a.course;$("fDate").value=a.date;
+  $("fSubject").value=a.subject;$("fTitle").value=a.title;$("fLang").value=a.lang;
+  $("fStatus").value=a.status;$("fTrans").value=a.translation;$("fTransOther").value=a.translationOther;
+  $("transOtherWrap").style.display=a.translation.indexOf("Other")===0?"block":"none";
+  $("feedback").value=a.feedback;$("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
+}
+function bindDetails(){
+  var map={fStudent:"student",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
+    fLang:"lang",fStatus:"status",fTrans:"translation",fTransOther:"translationOther"};
+  Object.keys(map).forEach(function(id){
+    $(id).addEventListener("input",function(){
+      cur()[map[id]]=$(id).value;
+      if(id==="fTrans")$("transOtherWrap").style.display=$(id).value.indexOf("Other")===0?"block":"none";
+      if(id==="fLang"){setWriteLang($(id).value)}
+      renderQueue();
+    });
+  });
+  $("feedback").addEventListener("input",function(){cur().feedback=$("feedback").value});
+  $("aiEvidence").addEventListener("input",function(){cur().ai.evidence=$("aiEvidence").value});
+  $("aiInclude").addEventListener("change",function(){cur().ai.include=$("aiInclude").checked;
+    if(cur().ai.include)toast(uiLang==="ml"?"AI പരിശോധന PDF-ൽ ഉൾപ്പെടുത്തും":"AI review will be included in the PDF")});
+}
+function switchTo(id){
+  currentId=id;pendingPin=null;editingComment=null;$("composer").style.display="none";
+  syncDetails();setWriteLang(cur().lang||"en");renderAll();scheduleSave();
+}
+function renderAll(){renderQueue();renderReaderBar();renderThumbs();renderPage();renderQuick();renderComments();
+  renderRubric();renderQmarks();renderRefs();renderAI()}
+
+/* ---------------- upload ---------------- */
+function setProgress(frac,label){
+  var p=$("progress");p.style.display=frac==null?"none":"block";
+  if(frac!=null)p.querySelector("i").style.width=Math.round(frac*100)+"%";
+  $("uploadMsg").textContent=label||"";
+}
+function addPageFromCanvas(canvas,name){
+  var img=new Image();
+  img.onload=function(){
+    cur().pages.push({id:uid(),img:img,w:img.naturalWidth,h:img.naturalHeight,name:name||"",
+      annotations:[],comments:[],undo:[]});
+    if(cur().status==="pending")cur().status="checking";
+    cur().pageIdx=cur().pages.length-1;syncDetails();renderAll();
+  };
+  img.src=canvas.toDataURL("image/jpeg",0.92);
+}
+function loadImageFile(file){
+  return new Promise(function(res,rej){
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      var scale=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+      var c=document.createElement("canvas");
+      c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);
+      var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+      x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      addPageFromCanvas(c,file.name);res();
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);rej(new Error(file.name))};
+    img.src=url;
+  });
+}
+function loadPdf(file){
+  /* Keep the original PDF file itself in the draft (IndexedDB can
+     store the Blob), alongside the rendered pages and all marking. */
+  try{cur().pdfBlob=file;cur().pdfName=file.name}catch(e){}
+  if(!window.pdfjsLib)return Promise.reject(new Error("PDF reader could not load — please restart the app."));
+  pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
+  return file.arrayBuffer().then(function(buf){
+    return pdfjsLib.getDocument({data:buf}).promise;
+  }).then(function(pdf){
+    var chain=Promise.resolve();
+    for(var n=1;n<=pdf.numPages;n++)(function(n){
+      chain=chain.then(function(){
+        setProgress(n/pdf.numPages,(uiLang==="ml"?"PDF വായിക്കുന്നു… പേജ് ":"Reading PDF… page ")+n+" / "+pdf.numPages);
+        return pdf.getPage(n).then(function(page){
+          var vp=page.getViewport({scale:2.2});
+          var c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+          var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+          return page.render({canvasContext:x,viewport:vp}).promise.then(function(){
+            addPageFromCanvas(c,file.name+" · p."+n);
+          });
+        });
+      });
+    })(n);
+    return chain;
+  });
+}
+function handleFiles(files){
+  var list=Array.prototype.slice.call(files||[]);
+  if(!list.length)return;
+  var chain=Promise.resolve(),errors=[];
+  list.forEach(function(f){
+    chain=chain.then(function(){
+      if(f.type==="application/pdf"||/\.pdf$/i.test(f.name))return loadPdf(f);
+      if(/^image\//.test(f.type))return loadImageFile(f);
+      errors.push(f.name);
+    }).catch(function(e){errors.push(f.name+": "+(e.message||e))});
+  });
+  chain.then(function(){
+    setProgress(null,errors.length?("⚠ "+errors.join("; ")):
+      (uiLang==="ml"?"പേജുകൾ ചേർത്തു. ചുവന്ന പേനകൊണ്ട് തിരുത്തിത്തുടങ്ങൂ.":"Pages added — start marking with the red pen."));
+    if(!errors.length)toast(uiLang==="ml"?"പേജുകൾ ചേർത്തു ✓":"Pages added ✓");
+  });
+}
+function addBlankPage(){
+  var c=document.createElement("canvas");c.width=1240;c.height=1754;
+  var x=c.getContext("2d");x.fillStyle="#fffdf5";x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle="#c7d8e8";x.lineWidth=2;
+  for(var y=190;y<c.height-90;y+=64){x.beginPath();x.moveTo(70,y);x.lineTo(c.width-70,y);x.stroke()}
+  x.strokeStyle="#e8a0a0";x.beginPath();x.moveTo(130,60);x.lineTo(130,c.height-60);x.stroke();
+  addPageFromCanvas(c,"blank");
+}
+
+/* ---------------- toolbar & viewer ---------------- */
+var ICONS={
+ hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5v-1a1.5 1.5 0 0 1 3 0V11m0-7.5a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1c-2.5 0-4-1-5.5-3.5L4 14c-.6-1 .8-2 1.7-1.2L8 14"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5Z"/></svg>',
+ highlight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3M14 4l6 6-8 8H6v-6Z"/></svg>',
+ line:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 17h18M5 10h14" stroke-linecap="round"/></svg>',
+ tick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m4 12.5 5 5L20 6.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ cross:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+ eraser:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 20-4-4L15 4l5 5-8 11H7Zm0 0h13"/></svg>',
+ undo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5 4 9l4 4M4 9h9a7 7 0 0 1 0 14h-3"/></svg>'};
+var TOOLS=[
+ {id:"hand",en:"Scroll",ml:"നീക്കുക"},{id:"pen",en:"Red pen",ml:"ചുവന്ന പേന"},
+ {id:"highlight",en:"Highlight",ml:"ഹൈലൈറ്റ്"},{id:"line",en:"Underline",ml:"അടിവര"},
+ {id:"tick",en:"Tick ✓",ml:"ടിക്ക് ✓"},{id:"cross",en:"Cross ✗",ml:"ക്രോസ് ✗"},
+ {id:"pin",en:"Comment pin",ml:"കമന്റ് പിൻ"},{id:"eraser",en:"Eraser",ml:"മായ്ക്കുക"}];
+var COLORS=[["#c81e1e","Red"],["#1d4ed8","Blue"],["#15803d","Green"],["#111827","Black"]];
+function renderToolbar(){
+  var h=TOOLS.map(function(x){
+    return '<button type="button" class="tool'+(tool===x.id?" on":"")+'" data-tool="'+x.id+'" title="'+esc(x.en)+'">'+
+      ICONS[x.id]+'<span>'+esc(uiLang==="ml"?x.ml:x.en)+'</span></button>'}).join("");
+  h+='<span class="tsep"></span>'+COLORS.map(function(c){
+    return '<button type="button" class="tool'+(penColor===c[0]?" on":"")+'" data-color="'+c[0]+'" title="'+c[1]+' pen" aria-label="'+c[1]+' pen">'+
+      '<span class="swatch" style="background:'+c[0]+'"></span><span>'+c[1]+'</span></button>'}).join("");
+  h+='<span class="tsep"></span><button type="button" class="tool" id="undoBtn">'+ICONS.undo+'<span>'+
+     (uiLang==="ml"?"പഴയപടി":"Undo")+'</span></button>'+
+     '<button type="button" class="tool" id="clearBtn"><span style="font-size:17px;line-height:19px">⌫</span><span>'+
+     (uiLang==="ml"?"മുഴുവൻ മായ്ക്കുക":"Clear page")+'</span></button>';
+  $("toolbar").innerHTML=h;
+  $("toolbar").querySelectorAll("[data-tool]").forEach(function(b){b.onclick=function(){
+    tool=b.getAttribute("data-tool");renderToolbar();$("overlay").className=tool==="hand"?"hand":"";
+    if(tool==="pin")toast(uiLang==="ml"?"കമന്റ് വെക്കാൻ പേജിൽ തൊടുക":"Tap a place on the page to pin a comment");
+  }});
+  $("toolbar").querySelectorAll("[data-color]").forEach(function(b){b.onclick=function(){
+    penColor=b.getAttribute("data-color");if(tool==="hand"||tool==="pin"||tool==="eraser")tool="pen";renderToolbar()}});
+  $("undoBtn").onclick=undo;$("clearBtn").onclick=function(){
+    var p=curPage();if(!p||!p.annotations.length)return;pushUndo(p);p.annotations=[];drawAnnotations()};
+}
+function pushUndo(p){p.undo.push(JSON.stringify(p.annotations));if(p.undo.length>40)p.undo.shift()}
+function undo(){var p=curPage();if(!p||!p.undo.length){toast(uiLang==="ml"?"പഴയപടിയാക്കാൻ ഒന്നുമില്ല":"Nothing to undo");return}
+  p.annotations=JSON.parse(p.undo.pop());drawAnnotations()}
+
+function renderThumbs(){
+  var a=cur();
+  $("thumbs").innerHTML=a.pages.map(function(p,i){
+    return '<button type="button" class="thumb'+(i===a.pageIdx?" on":"")+'" data-page="'+i+'" aria-label="Page '+(i+1)+'">'+
+      '<img src="'+thumbSrc(p)+'" alt="">'+(p.bookmark?'<span class="bm" title="Bookmarked">🔖</span>':"")+
+      (p.comments.length?'<span class="dots">'+p.comments.length+'</span>':"")+
+      '<span class="n">'+(i+1)+'</span></button>'}).join("");
+  $("thumbs").querySelectorAll("[data-page]").forEach(function(b){b.onclick=function(){
+    goToPage(+b.getAttribute("data-page"))}});
+  $("pageLabel").textContent=a.pages.length?
+    ((uiLang==="ml"?"പേജ് ":"Page ")+(a.pageIdx+1)+" / "+a.pages.length):"—";
+  $("prevPage").disabled=a.pageIdx<=0;$("nextPage").disabled=a.pageIdx>=a.pages.length-1;
+  $("zoomLabel").textContent=Math.round(zoom*100)+"%"+(zoomLocked?" 🔒":"");
+  $("zoomIn").disabled=zoomLocked;$("zoomOut").disabled=zoomLocked;
+  renderBookmarks();
+}
+function renderBookmarks(){
+  var a=cur(),box=$("bookmarkList");if(!box)return;
+  var marks=a.pages.map(function(pg,i){return pg.bookmark?i:-1}).filter(function(i){return i>=0});
+  box.innerHTML=marks.length?'<span class="hint">🔖 '+(uiLang==="ml"?"ബുക്ക്മാർക്കുകൾ:":"Bookmarks:")+'</span>'+
+    marks.map(function(i){return '<button type="button" class="chip" data-bm="'+i+'">'+
+      (uiLang==="ml"?"പേജ് ":"Page ")+(i+1)+'</button>'}).join(""):"";
+  box.querySelectorAll("[data-bm]").forEach(function(b){b.onclick=function(){
+    goToPage(+b.getAttribute("data-bm"))}});
+}
+function goToPage(i){
+  var a=cur();if(!a.pages.length)return;
+  a.pageIdx=Math.max(0,Math.min(i,a.pages.length-1));
+  renderThumbs();
+  if(readMode==="scroll"){
+    var el=$("continuous").children[a.pageIdx];
+    suppressScrollUntil=Date.now()+800;
+    if(el)$("viewerWrap").scrollTo({top:Math.max(0,el.offsetTop-14),behavior:"smooth"});
+    renderReaderBar();
+  }else renderPage();
+  scheduleSave();
+}
+function renderReaderBar(){
+  document.querySelectorAll("[data-readmode]").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-readmode")===readMode)});
+  document.querySelectorAll("[data-readtheme]").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-readtheme")===readTheme)});
+  var wrap=$("viewerWrap");
+  wrap.classList.toggle("sepia",readTheme==="sepia");
+  wrap.classList.toggle("night",readTheme==="night");
+  var zl=$("zoomLockBtn");
+  zl.classList.toggle("on",zoomLocked);zl.setAttribute("aria-pressed",zoomLocked?"true":"false");
+  zl.innerHTML=(zoomLocked?"🔒 ":"🔓 ")+"<span>"+esc(t("zoomLock"))+"</span>";
+  var p=curPage(),bm=$("bookmarkBtn");
+  bm.classList.toggle("on",!!(p&&p.bookmark));
+  bm.setAttribute("aria-pressed",p&&p.bookmark?"true":"false");
+  bm.disabled=!p;
+}
+function pageDisplayWidth(p){
+  var wrap=$("viewerWrap"),avail=Math.max(280,wrap.clientWidth-30);
+  return Math.min(avail,860)*zoom;
+}
+function renderContinuous(){
+  var a=cur(),box=$("continuous");
+  box.innerHTML="";
+  var avail=Math.max(280,$("viewerWrap").clientWidth-30);
+  var w=Math.min(avail,860)*zoom;
+  var numbered=allComments();
+  a.pages.forEach(function(pg,i){
+    var h=w*pg.h/pg.w,dpr=Math.min(2,window.devicePixelRatio||1);
+    var holder=document.createElement("div");holder.className="contpage";
+    holder.style.width=w+"px";holder.style.height=h+"px";
+    var c=document.createElement("canvas");c.className="contcanvas";
+    c.style.width=w+"px";c.style.height=h+"px";
+    c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+    var ctx=c.getContext("2d");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+    if(pg.img.src)ctx.drawImage(pg.img,0,0,c.width,c.height);
+    drawAnnotationsOn(ctx,c.width,c.height,pg.annotations);
+    holder.appendChild(c);
+    pg.comments.forEach(function(cm){
+      var idx=numbered.findIndex(function(x){return x.c.id===cm.id});
+      var b=document.createElement("button");b.type="button";b.className="pin";
+      b.textContent=idx+1;b.style.left=(cm.x*100)+"%";b.style.top=(cm.y*100)+"%";
+      b.title=cm.text;b.setAttribute("aria-label","Comment "+(idx+1)+": "+cm.text);
+      b.onclick=function(ev){ev.stopPropagation();a.pageIdx=i;renderThumbs();openComposer(cm)};
+      holder.appendChild(b);
+    });
+    var label=document.createElement("span");label.className="contlabel";
+    label.textContent=(pg.bookmark?"🔖 ":"")+(uiLang==="ml"?"പേജ് ":"Page ")+(i+1)+" / "+a.pages.length+
+      " · "+(uiLang==="ml"?"തിരുത്താൻ തൊടുക":"tap page to mark");
+    holder.appendChild(label);
+    holder.title=uiLang==="ml"?"ഈ പേജ് തിരുത്താൻ തൊടുക":"Tap to mark this page";
+    holder.onclick=function(){
+      readMode="single";a.pageIdx=i;renderReaderBar();renderThumbs();renderPage();scheduleSave();
+      toast(uiLang==="ml"?"പേജ് "+(i+1)+" — ഇനി തിരുത്താം":"Page "+(i+1)+" — ready to mark");
+    };
+    box.appendChild(holder);
+  });
+}
+function renderPage(){
+  var p=curPage(),holder=$("pageHolder");
+  $("emptyState").style.display=p?"none":"block";
+  var scrollMode=readMode==="scroll"&&!!p;
+  holder.style.display=p&&!scrollMode?"inline-block":"none";
+  $("continuous").classList.toggle("on",scrollMode);
+  $("toolbar").style.display=scrollMode?"none":"flex";
+  renderThumbs();renderReaderBar();
+  if(!p)return;
+  if(scrollMode){
+    renderContinuous();
+    suppressScrollUntil=Date.now()+600;
+    var targetIdx=cur().pageIdx;
+    requestAnimationFrame(function(){
+      var el=$("continuous").children[targetIdx];
+      if(el&&readMode==="scroll")$("viewerWrap").scrollTop=Math.max(0,el.offsetTop-14);
+    });
+    return;
+  }
+  var w=pageDisplayWidth(p),h=w*p.h/p.w,dpr=Math.min(2,window.devicePixelRatio||1);
+  [["baseCanvas"],["overlay"]].forEach(function(x){
+    var c=$(x[0]);c.style.width=w+"px";c.style.height=h+"px";
+    c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  });
+  holder.style.width=w+"px";holder.style.height=h+"px";
+  var bx=$("baseCanvas").getContext("2d");
+  bx.fillStyle="#fff";bx.fillRect(0,0,$("baseCanvas").width,$("baseCanvas").height);
+  bx.drawImage(p.img,0,0,$("baseCanvas").width,$("baseCanvas").height);
+  drawAnnotations();renderPins();
+}
+function drawAnnotationsOn(ctx,W,H,annotations){
+  annotations.forEach(function(an){
+    ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+    if(an.type==="stroke"){
+      ctx.strokeStyle=an.color;ctx.globalAlpha=an.tool==="highlight"?0.38:0.92;
+      ctx.lineWidth=(an.tool==="highlight"?0.028:0.0045)*W;
+      ctx.beginPath();
+      an.points.forEach(function(pt,i){var x=pt[0]*W,y=pt[1]*H;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
+      if(an.points.length===1)ctx.lineTo(an.points[0][0]*W+0.1,an.points[0][1]*H+0.1);
+      ctx.stroke();
+    }else if(an.type==="line"){
+      ctx.strokeStyle=an.color;ctx.lineWidth=0.0045*W;ctx.beginPath();
+      ctx.moveTo(an.p1[0]*W,an.p1[1]*H);ctx.lineTo(an.p2[0]*W,an.p2[1]*H);ctx.stroke();
+    }else if(an.type==="stamp"){
+      var s=0.045*W,x=an.x*W,y=an.y*H;
+      ctx.strokeStyle=an.color;ctx.lineWidth=0.007*W;
+      ctx.beginPath();
+      if(an.kind==="tick"){ctx.moveTo(x-s*0.55,y);ctx.lineTo(x-s*0.12,y+s*0.5);ctx.lineTo(x+s*0.65,y-s*0.55)}
+      else{ctx.moveTo(x-s*0.45,y-s*0.45);ctx.lineTo(x+s*0.45,y+s*0.45);
+           ctx.moveTo(x+s*0.45,y-s*0.45);ctx.lineTo(x-s*0.45,y+s*0.45)}
+      ctx.stroke();
+    }
+    ctx.restore();
+  });
+}
+function drawAnnotations(){
+  var p=curPage(),c=$("overlay");if(!p)return;
+  var ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
+  drawAnnotationsOn(ctx,c.width,c.height,p.annotations);
+  if(drawing&&drawing.preview)drawAnnotationsOn(ctx,c.width,c.height,[drawing.preview]);
+}
+function renderPins(){
+  var p=curPage(),box=$("pins");box.innerHTML="";
+  if(!p)return;
+  var numbered=allComments();
+  p.comments.forEach(function(c){
+    var idx=numbered.findIndex(function(x){return x.c.id===c.id});
+    var b=document.createElement("button");b.type="button";b.className="pin";b.textContent=idx+1;
+    b.style.left=(c.x*100)+"%";b.style.top=(c.y*100)+"%";
+    b.title=c.text;b.setAttribute("aria-label","Comment "+(idx+1)+": "+c.text);
+    b.onclick=function(ev){ev.stopPropagation();openComposer(c)};
+    box.appendChild(b);
+  });
+  if(pendingPin&&pendingPin.pageId===p.id){
+    var d=document.createElement("div");d.className="pin";d.textContent="+";
+    d.style.left=(pendingPin.x*100)+"%";d.style.top=(pendingPin.y*100)+"%";box.appendChild(d);
+  }
+}
+
+/* drawing input */
+var drawing=null;
+function relPos(ev){
+  var r=$("overlay").getBoundingClientRect();
+  return[Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),
+         Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height))];
+}
+function eraseAt(p,pt){
+  var before=p.annotations.length;
+  p.annotations=p.annotations.filter(function(an){
+    if(an.type==="stamp")return Math.hypot(an.x-pt[0],(an.y-pt[1])*p.w/p.h)>0.05;
+    var pts=an.type==="line"?[an.p1,an.p2]:an.points;
+    return !pts.some(function(q){return Math.hypot(q[0]-pt[0],(q[1]-pt[1])*p.w/p.h)<0.035});
+  });
+  return p.annotations.length!==before;
+}
+function bindDrawing(){
+  var ov=$("overlay");
+  ov.addEventListener("pointerdown",function(ev){
+    var p=curPage();if(!p||tool==="hand")return;
+    ev.preventDefault();ov.setPointerCapture(ev.pointerId);
+    var pt=relPos(ev);
+    if(tool==="pin"){pendingPin={pageId:p.id,x:pt[0],y:pt[1]};editingComment=null;
+      openComposer(null);renderPins();return}
+    pushUndo(p);
+    if(tool==="tick"||tool==="cross"){
+      p.annotations.push({type:"stamp",kind:tool,x:pt[0],y:pt[1],color:tool==="tick"?"#15803d":penColor});
+      drawAnnotations();return;
+    }
+    if(tool==="eraser"){drawing={tool:tool};eraseAt(p,pt);drawAnnotations();return}
+    if(tool==="line"){drawing={tool:tool,preview:{type:"line",p1:pt,p2:pt,color:penColor}};return}
+    drawing={tool:tool,preview:{type:"stroke",tool:tool,
+      color:tool==="highlight"?"#facc15":penColor,points:[pt]}};
+    drawAnnotations();
+  });
+  ov.addEventListener("pointermove",function(ev){
+    if(!drawing)return;var p=curPage(),pt=relPos(ev);
+    if(drawing.tool==="eraser"){if(eraseAt(p,pt))drawAnnotations();return}
+    if(drawing.tool==="line")drawing.preview.p2=pt;
+    else drawing.preview.points.push(pt);
+    drawAnnotations();
+  });
+  function finish(){
+    if(!drawing)return;var p=curPage();
+    if(drawing.preview&&p){
+      if(drawing.tool!=="line"||Math.hypot(drawing.preview.p2[0]-drawing.preview.p1[0],
+          drawing.preview.p2[1]-drawing.preview.p1[1])>0.005)
+        p.annotations.push(drawing.preview);
+    }
+    drawing=null;drawAnnotations();
+  }
+  ov.addEventListener("pointerup",finish);ov.addEventListener("pointercancel",finish);
+}
+function rotatePage(){
+  var p=curPage();if(!p)return;
+  var c=document.createElement("canvas");c.width=p.h;c.height=p.w;
+  var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+  x.translate(c.width/2,c.height/2);x.rotate(Math.PI/2);
+  x.drawImage(p.img,-p.w/2,-p.h/2);
+  var img=new Image();
+  img.onload=function(){
+    p.img=img;p._storedSrc="";p._thumbSrc="";var ow=p.w;p.w=p.h;p.h=ow;
+    var rot=function(pt){return[1-pt[1],pt[0]]};
+    p.annotations.forEach(function(an){
+      if(an.type==="stroke")an.points=an.points.map(rot);
+      else if(an.type==="line"){an.p1=rot(an.p1);an.p2=rot(an.p2)}
+      else{var q=rot([an.x,an.y]);an.x=q[0];an.y=q[1]}
+    });
+    p.comments.forEach(function(cm){var q=rot([cm.x,cm.y]);cm.x=q[0];cm.y=q[1]});
+    p.undo=[];renderThumbs();renderPage();
+  };
+  img.src=c.toDataURL("image/jpeg",0.92);
+}
+
+/* ---------------- comments ---------------- */
+function setWriteLang(lang){
+  qcLang=lang==="ml"?"ml":"en";
+  var ta=$("commentText");
+  ta.lang=qcLang;
+  ta.placeholder=qcLang==="ml"?
+    "✍️ ഇവിടെ തൊട്ട് Gboard മലയാളം കൈയെഴുത്തിൽ എഴുതുക…":
+    "✍️ Tap here and write with Gboard English handwriting…";
+  $("feedback").lang=qcLang;
+  $("hwMl").classList.toggle("on",qcLang==="ml");
+  $("hwEn").classList.toggle("on",qcLang==="en");
+  renderQuick();
+}
+function renderQuick(){
+  $("qcEn").classList.toggle("on",qcLang==="en");$("qcMl").classList.toggle("on",qcLang==="ml");
+  if($("hwMl")){$("hwMl").classList.toggle("on",qcLang==="ml");$("hwEn").classList.toggle("on",qcLang==="en")}
+  $("quickChips").innerHTML=QUICK[qcLang].map(function(q){
+    return '<button type="button" class="chip'+(qcLang==="ml"?" ml":"")+'" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join("");
+  $("quickChips").querySelectorAll("[data-q]").forEach(function(b){b.onclick=function(){
+    var txt=b.getAttribute("data-q");
+    if(!$("composer").offsetParent&&$("composer").style.display==="none"){
+      toast(uiLang==="ml"?"ആദ്യം പേജിൽ കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് തൊടുക":"First tap the place on the page for this comment");
+      tool="pin";if(readMode!=="single"){readMode="single";renderPage()}renderToolbar();
+      $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});return;
+    }
+    var ta=$("commentText");
+    ta.value=ta.value.trim()?ta.value.replace(/\s+$/,"")+" "+txt:txt;ta.focus();
+  }});
+}
+function showTab(name){
+  document.querySelectorAll("#tabs .tab").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-tab")===name)});
+  document.querySelectorAll(".panel").forEach(function(p){
+    p.classList.toggle("on",p.id==="panel-"+name)});
+}
+function openComposer(existing){
+  showTab("comments");
+  editingComment=existing||null;
+  $("composer").style.display="block";
+  $("deleteComment").style.display=existing?"block":"none";
+  var a=cur();
+  var pageNo=existing?a.pages.findIndex(function(p){return p.comments.indexOf(existing)>=0})+1:a.pageIdx+1;
+  $("composerMeta").textContent=(existing?(uiLang==="ml"?"അഭിപ്രായം തിരുത്തുക":"Edit comment"):
+    (uiLang==="ml"?"പുതിയ അഭിപ്രായം":"New comment"))+" · "+(uiLang==="ml"?"പേജ് ":"Page ")+pageNo;
+  $("commentText").value=existing?existing.text:(pendingVerseInsert||"");
+  if(!existing&&pendingVerseInsert){
+    pendingVerseInsert="";
+    toast(uiLang==="ml"?"വാക്യം കമന്റിൽ ചേർത്തു ✓":"Verse inserted into the comment ✓");
+  }
+  setTimeout(function(){
+    var ta=$("commentText");ta.focus();
+    /* Keep the big comment box visible above the Gboard handwriting
+       keyboard as far as the browser allows. */
+    setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},350);
+  },60);
+}
+function renderComments(){
+  var list=allComments();
+  $("commentBadge").style.display=list.length?"inline-block":"none";
+  $("commentBadge").textContent=list.length;
+  $("commentList").innerHTML=list.length?list.map(function(x,i){
+    return '<div class="commentitem"><button type="button" data-c="'+esc(x.c.id)+
+      '" style="border:0;background:none;padding:0;font:inherit;text-align:left;min-height:0">'+
+      '<span class="meta"><span class="num">'+(i+1)+'</span>'+
+      (uiLang==="ml"?"പേജ് ":"Page ")+(x.page+1)+' · '+
+      (uiLang==="ml"?"തിരുത്താൻ തൊടുക":"tap to edit")+'</span></button>'+
+      '<p>'+linkifyRefs(x.c.text)+'</p></div>'}).join(""):
+    '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല. പിൻ ടൂൾ ഉപയോഗിച്ച് പേജിൽ തൊടുക.":
+      "No comments yet. Use the comment-pin tool and tap the page.")+'</p>';
+  $("commentList").querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){
+    var found=allComments().filter(function(x){return x.c.id===b.getAttribute("data-c")})[0];
+    if(found){readMode="single";cur().pageIdx=found.page;renderReaderBar();renderThumbs();renderPage();
+      $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});openComposer(found.c)}
+  }});
+  /* Grouped pen-mark list: tap to jump to that page. */
+  var annHtml=[];
+  cur().pages.forEach(function(pg,i){
+    if(!pg.annotations.length)return;
+    var ticks=0,crosses=0,lines=0,hl=0,pen=0;
+    pg.annotations.forEach(function(an){
+      if(an.type==="stamp"&&an.kind==="tick")ticks++;
+      else if(an.type==="stamp")crosses++;
+      else if(an.type==="line")lines++;
+      else if(an.tool==="highlight")hl++;
+      else pen++;
+    });
+    var parts=[];
+    if(ticks)parts.push("✓ ×"+ticks);
+    if(crosses)parts.push("✗ ×"+crosses);
+    if(lines)parts.push((uiLang==="ml"?"അടിവര":"underlines")+" ×"+lines);
+    if(hl)parts.push((uiLang==="ml"?"ഹൈലൈറ്റ്":"highlights")+" ×"+hl);
+    if(pen)parts.push((uiLang==="ml"?"പേന അടയാളങ്ങൾ":"pen marks")+" ×"+pen);
+    annHtml.push('<button type="button" class="annitem" data-ann-page="'+i+'">'+
+      (pg.bookmark?"🔖 ":"")+(uiLang==="ml"?"പേജ് ":"Page ")+(i+1)+" · "+esc(parts.join(" · "))+
+      ' <span class="hint">→ '+(uiLang==="ml"?"ചാടുക":"jump")+'</span></button>');
+  });
+  $("annotationList").innerHTML=annHtml.length?annHtml.join(""):
+    '<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ പേന അടയാളങ്ങളില്ല.":"No pen marks yet.")+'</p>';
+  $("annotationList").querySelectorAll("[data-ann-page]").forEach(function(b){b.onclick=function(){
+    goToPage(+b.getAttribute("data-ann-page"));
+    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
+  }});
+  $("commentList").querySelectorAll("[data-verse-ref]").forEach(function(b){
+    b.onclick=function(ev){ev.stopPropagation();showVerses(b.getAttribute("data-verse-ref"))}});
+  renderPins();
+}
+function bindComments(){
+  $("qcEn").onclick=function(){setWriteLang("en")};
+  $("qcMl").onclick=function(){setWriteLang("ml")};
+  $("hwEn").onclick=function(){setWriteLang("en");
+    toast("Now tap the comment box, then 🌐 on Gboard → English handwriting")};
+  $("hwMl").onclick=function(){setWriteLang("ml");
+    toast("ഇനി കമന്റ് ബോക്സിൽ തൊടുക, പിന്നെ Gboard-ലെ 🌐 → മലയാളം കൈയെഴുത്ത്")};
+  $("addCommentBtn").onclick=function(){
+    if($("composer").style.display!=="none"){
+      var ta=$("commentText");ta.focus();
+      setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},300);
+      return;
+    }
+    if(!cur().pages.length){
+      toast(uiLang==="ml"?"ആദ്യം വിദ്യാർത്ഥിയുടെ PDF അപ്‌ലോഡ് ചെയ്യുക":"Upload the student's PDF first");
+      $("drop").scrollIntoView({behavior:"smooth",block:"center"});return;
+    }
+    readMode="single";tool="pin";renderReaderBar();renderPage();renderToolbar();
+    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
+    toast(qcLang==="ml"?"കമന്റ് വെക്കേണ്ട സ്ഥലത്ത് പേജിൽ തൊടുക, പിന്നെ കൈകൊണ്ട് എഴുതുക ✍️":
+      "Tap the place on the page for the comment, then write by hand ✍️");
+  };
+  $("commentText").addEventListener("focus",function(){
+    var ta=this;
+    setTimeout(function(){ta.scrollIntoView({behavior:"smooth",block:"center"})},380);
+  });
+  $("saveComment").onclick=function(){
+    var text=$("commentText").value.trim();
+    if(!text){toast(uiLang==="ml"?"അഭിപ്രായം എഴുതുക":"Write a comment first");return}
+    if(editingComment)editingComment.text=text;
+    else if(pendingPin){
+      var p=cur().pages.filter(function(x){return x.id===pendingPin.pageId})[0];
+      if(p)p.comments.push({id:uid(),x:pendingPin.x,y:pendingPin.y,text:text});
+      pendingPin=null;
+    }
+    $("composer").style.display="none";editingComment=null;
+    renderComments();renderThumbs();
+    toast(uiLang==="ml"?"അഭിപ്രായം സൂക്ഷിച്ചു ✓":"Comment saved ✓");
+  };
+  $("cancelComment").onclick=function(){pendingPin=null;editingComment=null;
+    $("composer").style.display="none";renderPins()};
+  $("deleteComment").onclick=function(){
+    if(editingComment)cur().pages.forEach(function(p){
+      p.comments=p.comments.filter(function(c){return c!==editingComment})});
+    editingComment=null;$("composer").style.display="none";renderComments();renderThumbs();
+  };
+}
+
+/* ---------------- marks & rubric ---------------- */
+function totals(){
+  var got=0,max=0,a=cur();
+  RUBRIC.forEach(function(r){var v=a.rubric[r.key];got+=+v.got||0;max+=+v.max||0});
+  return{got:got,max:max,pct:max?Math.round(got/max*100):0};
+}
+function renderRubric(){
+  var a=cur();
+  $("rubric").innerHTML=RUBRIC.map(function(r){
+    var v=a.rubric[r.key];
+    return '<div class="rubrow"><label>'+esc(uiLang==="ml"?r.ml:r.en)+
+      '<small>'+esc(uiLang==="ml"?r.hintMl:r.hintEn)+'</small></label>'+
+      '<input type="number" min="0" step="0.5" inputmode="decimal" data-rub-got="'+r.key+'" value="'+esc(v.got)+'" aria-label="'+esc(r.en)+' marks">'+
+      '<span style="text-align:center;color:var(--muted)">/</span>'+
+      '<input type="number" min="0" step="1" inputmode="decimal" data-rub-max="'+r.key+'" value="'+esc(v.max)+'" aria-label="'+esc(r.en)+' maximum"></div>';
+  }).join("");
+  $("rubric").querySelectorAll("[data-rub-got]").forEach(function(inp){inp.oninput=function(){
+    cur().rubric[inp.getAttribute("data-rub-got")].got=inp.value;updateTotals()}});
+  $("rubric").querySelectorAll("[data-rub-max]").forEach(function(inp){inp.oninput=function(){
+    cur().rubric[inp.getAttribute("data-rub-max")].max=inp.value;updateTotals()}});
+  updateTotals();
+}
+function updateTotals(){
+  var t=totals();
+  $("totalBig").textContent=t.got;$("totalOf").textContent="/ "+t.max;$("pctBig").textContent=t.pct+"%";
+  var qg=0,qm=0;cur().qmarks.forEach(function(q){qg+=+q.got||0;qm+=+q.max||0});
+  $("qTotal").textContent=cur().qmarks.length?
+    ("  "+(uiLang==="ml"?"ചോദ്യങ്ങളുടെ ആകെ: ":"Questions total: ")+qg+" / "+qm):"";
+}
+function renderQmarks(){
+  $("qmarks").innerHTML=cur().qmarks.map(function(q,i){
+    return '<div class="qrow"><input type="text" data-q-label="'+i+'" value="'+esc(q.label)+'" placeholder="Q'+(i+1)+'">'+
+      '<input type="number" min="0" step="0.5" inputmode="decimal" data-q-got="'+i+'" value="'+esc(q.got)+'" aria-label="Marks">'+
+      '<span style="text-align:center;color:var(--muted)">/</span>'+
+      '<input type="number" min="0" step="0.5" inputmode="decimal" data-q-max="'+i+'" value="'+esc(q.max)+'" aria-label="Maximum">'+
+      '<button type="button" class="iconbtn" data-q-del="'+i+'" aria-label="Remove question">×</button></div>'}).join("");
+  ["label","got","max"].forEach(function(field){
+    $("qmarks").querySelectorAll("[data-q-"+field+"]").forEach(function(inp){inp.oninput=function(){
+      cur().qmarks[+inp.getAttribute("data-q-"+field)][field]=inp.value;updateTotals()}});
+  });
+  $("qmarks").querySelectorAll("[data-q-del]").forEach(function(b){b.onclick=function(){
+    cur().qmarks.splice(+b.getAttribute("data-q-del"),1);renderQmarks()}});
+  updateTotals();
+}
+
+/* ---------------- reference checks ---------------- */
+var REF_OPTS=[
+ {v:"unchecked",en:"Not checked",ml:"പരിശോധിച്ചില്ല"},
+ {v:"yes",en:"Yes ✓",ml:"അതെ ✓"},
+ {v:"partly",en:"Partly",ml:"ഭാഗികമായി"},
+ {v:"no",en:"No ✗",ml:"അല്ല ✗"}];
+function refOptLabel(v){var o=REF_OPTS.filter(function(x){return x.v===v})[0];
+  return o?(uiLang==="ml"?o.ml:o.en):v}
+function renderRefs(){
+  var a=cur();
+  var fields=[["exists",uiLang==="ml"?"റഫറൻസ് ഉണ്ടോ?":"Reference exists?"],
+    ["wording",uiLang==="ml"?"പരിഭാഷയിലെ വാക്കുകൾ ചേരുന്നോ?":"Wording matches translation?"],
+    ["context",uiLang==="ml"?"സന്ദർഭത്തിൽ ഉപയോഗിച്ചോ?":"Used in context?"]];
+  $("refList").innerHTML=a.references.length?a.references.map(function(r,i){
+    return '<div class="refitem"><div class="refhead">'+
+      '<input type="text" list="bookList" data-ref-name="'+i+'" value="'+esc(r.ref)+'" placeholder="'+
+        (uiLang==="ml"?"ഉദാ. യോഹന്നാൻ 3:16":"e.g. John 3:16")+'" aria-label="Book chapter verse">'+
+      '<button type="button" class="refverse" data-ref-verse="'+i+'" title="Show verses in Malayalam / വാക്യങ്ങൾ മലയാളത്തിൽ കാണുക">📖 '+
+        (uiLang==="ml"?"വാക്യങ്ങൾ":"Verses")+'</button>'+
+      '<button type="button" class="iconbtn" data-ref-del="'+i+'" aria-label="Remove reference">×</button></div>'+
+      '<div class="grid">'+fields.map(function(f){
+        return '<div><label>'+esc(f[1])+'</label><select data-ref-'+f[0]+'="'+i+'">'+
+          REF_OPTS.map(function(o){return '<option value="'+o.v+'"'+(r[f[0]]===o.v?" selected":"")+'>'+
+            esc(uiLang==="ml"?o.ml:o.en)+'</option>'}).join("")+'</select></div>'}).join("")+'</div>'+
+      '<label style="margin-top:8px">'+(uiLang==="ml"?"കുറിപ്പ് (വിദ്യാർത്ഥിക്ക് കാണിക്കും)":"Note (shown to student)")+'</label>'+
+      '<input type="text" data-ref-note="'+i+'" value="'+esc(r.note)+'" placeholder="'+
+        (uiLang==="ml"?"ഉദാ. സന്ദർഭം വായിക്കുക: 3:1–21":"e.g. Read the context: 3:1–21")+'"></div>';
+  }).join(""):'<p class="hint">'+(uiLang==="ml"?"ഇതുവരെ റഫറൻസ് പരിശോധനകളില്ല.":
+    "No reference checks yet. Add one for each verse the student cites.")+'</p>';
+  $("refList").querySelectorAll("[data-ref-name]").forEach(function(inp){
+    inp.oninput=function(){
+      cur().references[+inp.getAttribute("data-ref-name")].ref=inp.value};
+    inp.addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"&&inp.value.trim()){ev.preventDefault();showVerses(inp.value.trim())}});
+  });
+  $("refList").querySelectorAll("[data-ref-verse]").forEach(function(b){b.onclick=function(){
+    var ref=cur().references[+b.getAttribute("data-ref-verse")].ref.trim();
+    if(ref)showVerses(ref);
+    else toast(uiLang==="ml"?"ആദ്യം റഫറൻസ് ടൈപ്പ് ചെയ്യുക — ഉദാ. യോഹന്നാൻ 3:16":
+      "Type a reference first — e.g. John 3:16");
+  }});
+  $("refList").querySelectorAll("[data-ref-note]").forEach(function(inp){inp.oninput=function(){
+    cur().references[+inp.getAttribute("data-ref-note")].note=inp.value}});
+  ["exists","wording","context"].forEach(function(f){
+    $("refList").querySelectorAll("[data-ref-"+f+"]").forEach(function(sel){sel.onchange=function(){
+      cur().references[+sel.getAttribute("data-ref-"+f)][f]=sel.value;renderRefSummary()}});
+  });
+  $("refList").querySelectorAll("[data-ref-del]").forEach(function(b){b.onclick=function(){
+    cur().references.splice(+b.getAttribute("data-ref-del"),1);renderRefs()}});
+  renderRefSummary();
+}
+function refIssues(r){
+  var out=[];
+  if(r.exists==="no")out.push(uiLang==="ml"?"റഫറൻസ് കണ്ടെത്താനായില്ല":"reference not found");
+  if(r.exists==="partly")out.push(uiLang==="ml"?"റഫറൻസ് ഭാഗികമായി ശരി":"reference partly correct");
+  if(r.wording==="no")out.push(uiLang==="ml"?"വാക്കുകൾ പരിഭാഷയുമായി ചേരുന്നില്ല":"wording does not match the translation");
+  if(r.wording==="partly")out.push(uiLang==="ml"?"വാക്കുകൾ ഭാഗികമായി ചേരുന്നു":"wording partly matches");
+  if(r.context==="no")out.push(uiLang==="ml"?"സന്ദർഭത്തിന് പുറത്ത് ഉപയോഗിച്ചു":"used out of context");
+  if(r.context==="partly")out.push(uiLang==="ml"?"സന്ദർഭം ഭാഗികമായി പരിഗണിച്ചു":"context partly considered");
+  return out;
+}
+function renderRefSummary(){
+  var refs=cur().references,issues=0,unchecked=0;
+  refs.forEach(function(r){issues+=refIssues(r).length;
+    if(r.exists==="unchecked"||r.wording==="unchecked"||r.context==="unchecked")unchecked++});
+  $("refBadge").style.display=issues?"inline-block":"none";$("refBadge").textContent=issues;
+  var box=$("refSummary");
+  if(!refs.length){box.style.display="none";return}
+  box.style.display="block";
+  box.textContent=uiLang==="ml"?
+    (refs.length+" റഫറൻസുകൾ പരിശോധിച്ചു · "+issues+" പ്രശ്നങ്ങൾ"+(unchecked?" · "+unchecked+" ഇനിയും പൂർണ്ണമായി പരിശോധിക്കാനുണ്ട്":"")):
+    (refs.length+" reference(s) · "+issues+" issue(s) found"+(unchecked?" · "+unchecked+" not fully checked yet":""));
+}
+
+/* ---------------- Bible verse lookup ----------------
+   Verses show in Malayalam by default (Chris's choice): IRV Malayalam,
+   with Sathyavedapusthakam 1910 as the second Malayalam option and
+   public-domain KJV/WEB in English. No copyrighted NIV/ESV text.
+   Text is fetched per chapter from the Free Use Bible API
+   (bible.helloao.org), which serves the eBible.org texts named in
+   each attribution below; fallbacks are labelled when used. */
+var BOOKDATA=[
+["GEN","Genesis","ഉല്പത്തി",50,"gen,gn","ഉല്പ"],
+["EXO","Exodus","പുറപ്പാട്",40,"ex,exod","പുറ,പുറപ്പാടു"],
+["LEV","Leviticus","ലേവ്യപുസ്തകം",27,"lev,lv","ലേവ്യ"],
+["NUM","Numbers","സംഖ്യാപുസ്തകം",36,"num,nm","സംഖ്യ"],
+["DEU","Deuteronomy","ആവർത്തനപുസ്തകം",34,"deut,dt","ആവർത്തനം,ആവർ"],
+["JOS","Joshua","യോശുവ",24,"josh,jos","യോശു"],
+["JDG","Judges","ന്യായാധിപന്മാർ",21,"judg,jdg","ന്യായാ"],
+["RUT","Ruth","രൂത്ത്",4,"ru",""],
+["1SA","1 Samuel","1 ശമൂവേൽ",31,"1sam,1sa,isamuel,firstsamuel","1ശമു,ഒന്നാംശമൂവേൽ"],
+["2SA","2 Samuel","2 ശമൂവേൽ",24,"2sam,2sa,iisamuel,secondsamuel","2ശമു,രണ്ടാംശമൂവേൽ"],
+["1KI","1 Kings","1 രാജാക്കന്മാർ",22,"1kgs,1ki,ikings,firstkings","1രാജാ"],
+["2KI","2 Kings","2 രാജാക്കന്മാർ",25,"2kgs,2ki,iikings,secondkings","2രാജാ"],
+["1CH","1 Chronicles","1 ദിനവൃത്താന്തം",29,"1chr,1ch,ichronicles,firstchronicles","1ദിന"],
+["2CH","2 Chronicles","2 ദിനവൃത്താന്തം",36,"2chr,2ch,iichronicles,secondchronicles","2ദിന"],
+["EZR","Ezra","എസ്രാ",10,"ezr",""],
+["NEH","Nehemiah","നെഹെമ്യാവ്",13,"neh","നെഹെ,നെഹെമ്യാവു"],
+["EST","Esther","എസ്ഥേർ",10,"esth,est","എസ്ഥേ"],
+["JOB","Job","ഇയ്യോബ്",42,"","ഇയ്യോ"],
+["PSA","Psalms","സങ്കീർത്തനങ്ങൾ",150,"psalm,ps,psa,pss","സങ്കീർത്തനം,സങ്കീ"],
+["PRO","Proverbs","സദൃശവാക്യങ്ങൾ",31,"prov,pro,pr","സദൃ"],
+["ECC","Ecclesiastes","സഭാപ്രസംഗി",12,"eccl,ecc","സഭാ"],
+["SNG","Song of Songs","ഉത്തമഗീതം",8,"songofsolomon,canticles,song,sos","ഉത്ത"],
+["ISA","Isaiah","യെശയ്യാവ്",66,"isa","യെശ,യെശയ്യാവു"],
+["JER","Jeremiah","യിരെമ്യാവ്",52,"jer","യിരെ,യിരെമ്യാവു"],
+["LAM","Lamentations","വിലാപങ്ങൾ",5,"lam","വിലാ"],
+["EZK","Ezekiel","യെഹെസ്കേൽ",48,"ezek,ezk","യെഹെ"],
+["DAN","Daniel","ദാനീയേൽ",12,"dan","ദാനീ"],
+["HOS","Hosea","ഹോശേയ",14,"hos","ഹോശേ"],
+["JOL","Joel","യോവേൽ",3,"jol","യോവേ"],
+["AMO","Amos","ആമോസ്",9,"amo","ആമോ"],
+["OBA","Obadiah","ഓബദ്യാവ്",1,"obad,oba","ഓബ,ഓബദ്യാവു"],
+["JON","Jonah","യോനാ",4,"jon",""],
+["MIC","Micah","മീഖാ",7,"mic",""],
+["NAM","Nahum","നഹൂം",3,"nah,nam",""],
+["HAB","Habakkuk","ഹബക്കൂക്ക്",3,"hab","ഹബ,ഹബക്കൂൿ"],
+["ZEP","Zephaniah","സെഫന്യാവ്",3,"zeph,zep","സെഫ,സെഫന്യാവു"],
+["HAG","Haggai","ഹഗ്ഗായി",2,"hag","ഹഗ്ഗാ"],
+["ZEC","Zechariah","സെഖര്യാവ്",14,"zech,zec","സെഖ,സെഖര്യാവു"],
+["MAL","Malachi","മലാഖി",4,"mal","മലാ"],
+["MAT","Matthew","മത്തായി",28,"matt,mat,mt,mathai","മത്താ"],
+["MRK","Mark","മർക്കൊസ്",16,"mrk,mk,markos","മർക്കൊ,മർക്കോസ്"],
+["LUK","Luke","ലൂക്കോസ്",24,"luk,lk,lukos","ലൂക്കൊ,ലൂക്കൊസ്"],
+["JHN","John","യോഹന്നാൻ",21,"jhn,jn,yohannan","യോഹ,യോഹന്നാന്"],
+["ACT","Acts","അപ്പൊസ്തലന്മാരുടെ പ്രവൃത്തികൾ",28,"act,actsoftheapostles","പ്രവൃത്തികൾ,അപ്പൊപ്ര,അപ്പൊസ്തലപ്രവൃത്തികൾ"],
+["ROM","Romans","റോമർ",16,"rom,rm","റോമ"],
+["1CO","1 Corinthians","1 കൊരിന്ത്യർ",16,"1cor,1co,icorinthians,firstcorinthians","1കൊരി"],
+["2CO","2 Corinthians","2 കൊരിന്ത്യർ",13,"2cor,2co,iicorinthians,secondcorinthians","2കൊരി"],
+["GAL","Galatians","ഗലാത്യർ",6,"gal","ഗലാ"],
+["EPH","Ephesians","എഫെസ്യർ",6,"eph","എഫെ"],
+["PHP","Philippians","ഫിലിപ്പിയർ",4,"phil,php","ഫിലി,ഫിലിപ്പ്യർ"],
+["COL","Colossians","കൊലൊസ്സ്യർ",4,"col","കൊലൊ,കൊലോസ്യർ"],
+["1TH","1 Thessalonians","1 തെസ്സലൊനീക്യർ",5,"1thess,1th,ithessalonians,firstthessalonians","1തെസ്സ"],
+["2TH","2 Thessalonians","2 തെസ്സലൊനീക്യർ",3,"2thess,2th,iithessalonians,secondthessalonians","2തെസ്സ"],
+["1TI","1 Timothy","1 തിമൊഥെയൊസ്",6,"1tim,1ti,itimothy,firsttimothy","1തിമൊ"],
+["2TI","2 Timothy","2 തിമൊഥെയൊസ്",4,"2tim,2ti,iitimothy,secondtimothy","2തിമൊ"],
+["TIT","Titus","തീത്തൊസ്",3,"tit","തീത്തൊ"],
+["PHM","Philemon","ഫിലേമോൻ",1,"philem,phm","ഫിലേ"],
+["HEB","Hebrews","എബ്രായർ",13,"heb","എബ്രാ"],
+["JAS","James","യാക്കോബ്",5,"jas,jm","യാക്കോ"],
+["1PE","1 Peter","1 പത്രൊസ്",5,"1pet,1pe,ipeter,firstpeter","1പത്രൊ,1പത്രോസ്"],
+["2PE","2 Peter","2 പത്രൊസ്",3,"2pet,2pe,iipeter,secondpeter","2പത്രൊ,2പത്രോസ്"],
+["1JN","1 John","1 യോഹന്നാൻ",5,"1jhn,1jn,ijohn,firstjohn","1യോഹ"],
+["2JN","2 John","2 യോഹന്നാൻ",1,"2jhn,2jn,iijohn,secondjohn","2യോഹ"],
+["3JN","3 John","3 യോഹന്നാൻ",1,"3jhn,3jn,iiijohn,thirdjohn","3യോഹ"],
+["JUD","Jude","യൂദാ",1,"jud",""],
+["REV","Revelation","വെളിപ്പാട്",22,"rev","വെളി,വെളിപ്പാടു"]
+].map(function(r,i){return{id:r[0],en:r[1],ml:r[2],chapters:r[3],order:i+1,
+  aliases:[r[1],r[2]].concat(r[4]?r[4].split(","):[]).concat(r[5]?r[5].split(","):[])}});
+/* Verses per chapter, in BOOKDATA order, so an invented reference
+   (e.g. John 3:37) is reported as not existing instantly, even
+   before any verse text is fetched. */
+var VERSE_COUNTS="31,25,24,26,32,22,24,22,29,32,32,20,18,24,21,16,27,33,38,18,34,24,20,67,34,35,46,22,35,43,55,32,20,31,29,43,36,30,23,23,57,38,34,34,28,34,31,22,33,26;22,25,22,31,23,30,25,32,35,29,10,51,22,31,27,36,16,27,25,26,36,31,33,18,40,37,21,43,46,38,18,35,23,35,35,38,29,31,43,38;17,16,17,35,19,30,38,36,24,20,47,8,59,57,33,34,16,30,37,27,24,33,44,23,55,46,34;54,34,51,49,31,27,89,26,23,36,35,16,33,45,41,50,13,32,22,29,35,41,30,25,18,65,23,31,40,16,54,42,56,29,34,13;46,37,29,49,33,25,26,20,29,22,32,32,18,29,23,22,20,22,21,20,23,30,25,22,19,19,26,68,29,20,30,52,29,12;18,24,17,24,15,27,26,35,27,43,23,24,33,15,63,10,18,28,51,9,45,34,16,33;36,23,31,24,31,40,25,35,57,18,40,15,25,20,20,31,13,31,30,48,25;22,23,18,22;28,36,21,22,12,21,17,22,27,27,15,25,23,52,35,23,58,30,24,42,15,23,29,22,44,25,12,25,11,30,13;27,32,39,12,25,23,29,18,13,19,27,31,39,33,37,23,29,33,43,26,22,51,39,25;53,46,28,34,18,38,51,66,28,29,43,33,34,31,34,34,24,46,21,43,29,53;18,25,27,44,27,33,20,29,37,36,21,21,25,29,38,20,41,37,37,21,26,20,37,20,30;54,55,24,43,26,81,40,40,44,14,47,40,14,17,29,43,27,17,19,8,30,19,32,31,31,32,34,21,30;17,18,17,22,14,42,22,18,31,19,23,16,22,15,19,14,19,34,11,37,20,12,21,27,28,23,9,27,36,27,21,33,25,33,27,23;11,70,13,24,17,22,28,36,15,44;11,20,32,23,19,19,73,18,38,39,36,47,31;22,23,15,17,14,14,10,17,32,3;22,13,26,21,27,30,21,22,35,22,20,25,28,22,35,22,16,21,29,29,34,30,17,25,6,14,23,28,25,31,40,22,33,37,16,33,24,41,30,24,34,17;6,12,8,8,12,10,17,9,20,18,7,8,6,7,5,11,15,50,14,9,13,31,6,10,22,12,14,9,11,12,24,11,22,22,28,12,40,22,13,17,13,11,5,26,17,11,9,14,20,23,19,9,6,7,23,13,11,11,17,12,8,12,11,10,13,20,7,35,36,5,24,20,28,23,10,12,20,72,13,19,16,8,18,12,13,17,7,18,52,17,16,15,5,23,11,13,12,9,9,5,8,28,22,35,45,48,43,13,31,7,10,10,9,8,18,19,2,29,176,7,8,9,4,8,5,6,5,6,8,8,3,18,3,3,21,26,9,8,24,13,10,7,12,15,21,10,20,14,9,6;33,22,35,27,23,35,27,36,18,32,31,28,25,35,33,33,28,24,29,30,31,29,35,34,28,28,27,28,27,33,31;18,26,22,16,20,12,29,17,18,20,10,14;17,17,11,16,16,13,13,14;31,22,26,6,30,13,25,22,21,34,16,6,22,32,9,14,14,7,25,6,17,25,18,23,12,21,13,29,24,33,9,20,24,17,10,22,38,22,8,31,29,25,28,28,25,13,15,22,26,11,23,15,12,17,13,12,21,14,21,22,11,12,19,12,25,24;19,37,25,31,31,30,34,22,26,25,23,17,27,22,21,21,27,23,15,18,14,30,40,10,38,24,22,17,32,24,40,44,26,22,19,32,21,28,18,16,18,22,13,30,5,28,7,47,39,46,64,34;22,22,66,22,22;28,10,27,17,17,14,27,18,11,22,25,28,23,23,8,63,24,32,14,49,32,31,49,27,17,21,36,26,21,26,18,32,33,31,15,38,28,23,29,49,26,20,27,31,25,24,23,35;21,49,30,37,31,28,28,27,27,21,45,13;11,23,5,19,15,11,16,14,17,15,12,14,16,9;20,32,21;15,16,15,13,27,14,17,14,15;21;17,10,10,11;16,13,12,13,15,16,20;15,13,19;17,20,19;18,15,20;15,23;21,13,10,14,11,15,14,23,17,12,17,14,9,21;14,17,18,6;25,23,17,25,48,34,29,34,38,42,30,50,58,36,39,28,27,35,30,34,46,46,39,51,46,75,66,20;45,28,35,41,43,56,37,38,50,52,33,44,37,72,47,20;80,52,38,44,39,49,50,56,62,42,54,59,35,35,32,31,37,43,48,47,38,71,56,53;51,25,36,54,47,71,53,59,41,42,57,50,38,31,27,33,26,40,42,31,25;26,47,26,37,42,15,60,40,43,48,30,25,52,28,41,40,34,28,41,38,40,30,35,27,27,32,44,31;32,29,31,25,21,23,25,39,33,21,36,21,14,23,33,26;31,16,23,21,13,20,40,13,27,33,34,31,13,40,58,24;24,17,18,18,21,18,16,24,15,18,33,21,14;24,21,29,31,26,18;23,22,21,32,33,24;30,30,21,23;29,23,25,18;10,20,13,18,28;12,17,18;20,15,16,16,25,21;18,26,17,22;16,15,15;25;14,18,19,16,14,20,28,13,28,39,40,29,25;27,26,18,17,20;25,25,22,19,14;21,22,18;10,29,24,21,21;13;15;25;20,29,22,11,14,17,17,13,21,11,19,18,18,20,8,21,18,24,21,15,27,21".split(";").map(function(b){
+  return b.split(",").map(Number)});
+var VERSE_TRANSLATIONS=[
+ {id:"mal_irv",short:"മലയാളം IRV",label:"ഇന്ത്യൻ റിവൈസ്ഡ് വേർഷൻ (IRV) — മലയാളം",lang:"ml",
+  attrib:'Indian Revised Version (IRV) Malayalam, © 2017, 2019 Bridge Connectivity Solutions Pvt. Ltd., licensed CC BY-SA 4.0. Source: <a href="https://ebible.org/Scriptures/details.php?id=mal" target="_blank" rel="noopener">eBible.org (mal)</a> via the Free Use Bible API.'},
+ {id:"mal_fbf",short:"സത്യവേദപുസ്തകം 1910",label:"മലയാളം സത്യവേദപുസ്തകം 1910 — സമകാലിക ലിപിയിൽ",lang:"ml",
+  attrib:'Malayalam Satyavedapustakam 1910 in contemporary orthography, © 2015 The Free Bible Foundation, licensed CC BY-SA 4.0. Source: <a href="https://ebible.org/Scriptures/details.php?id=mal2015" target="_blank" rel="noopener">eBible.org (mal2015)</a> via the Free Use Bible API.'},
+ {id:"eng_kjv",short:"English KJV",label:"King James Version (KJV) — English",lang:"en",
+  attrib:'King James Version, public domain. Source: eBible.org via the Free Use Bible API.'},
+ {id:"ENGWEBP",short:"English WEB",label:"World English Bible (WEB) — English",lang:"en",
+  attrib:'World English Bible, public domain. Source: eBible.org via the Free Use Bible API.'}];
+var VERSE_EXAMPLES=["യോഹന്നാൻ 3:16","John 3:16-18","റോമർ 8:28","സങ്കീർത്തനം 23","മത്തായി 5:3-10"];
+var verseTranslationId="mal_irv"; /* Malayalam by default */
+var verseState=null,verseCache={},verseRequestNo=0,pendingVerseInsert="",verseReturnFocus=null,selectedRefText="";
+function verseTrans(){return VERSE_TRANSLATIONS.filter(function(x){return x.id===verseTranslationId})[0]||VERSE_TRANSLATIONS[0]}
+function normBook(s){
+  return String(s||"").toLowerCase().replace(/[\u200c\u200d]/g,"")
+    .replace(/ൻ/g,"ന്").replace(/ൾ/g,"ള്").replace(/ർ/g,"ര്")
+    .replace(/ൽ/g,"ല്").replace(/ൺ/g,"ണ്").replace(/ൿ/g,"ക്")
+    .replace(/[\s._,()]/g,"");
+}
+function parseReference(input){
+  var raw=String(input||"").trim();
+  if(!raw)return{ok:false,kind:"empty"};
+  var s=raw.replace(/[൦-൯]/g,function(c){return c.charCodeAt(0)-0x0D66})
+           .replace(/[०-९]/g,function(c){return c.charCodeAt(0)-0x0966})
+           .replace(/[–—]/g,"-")
+           .replace(/(\d)\s*\.\s*(\d)/g,"$1:$2");
+  var compact=normBook(s.replace(/:/g,"\u0001").replace(/,/g,"\u0002")).replace(/\u0001/g,":").replace(/\u0002/g,",");
+  var best=null;
+  BOOKDATA.forEach(function(book){
+    book.aliases.forEach(function(alias){
+      var a=normBook(alias);
+      if(a&&compact.indexOf(a)===0){
+        var rest=compact.slice(a.length);
+        if(/^[0-9:,\-]*$/.test(rest)&&(!best||a.length>best.len))
+          best={book:book,rest:rest,len:a.length};
+      }
+    });
+  });
+  if(!best)return{ok:false,kind:"unknown",raw:raw};
+  var book=best.book,rest=best.rest,selections=[],m;
+  function badChapter(ch){return{ok:false,kind:"nonexistent",raw:raw,book:book,
+    detailMl:book.ml+" എന്ന പുസ്തകത്തിൽ "+book.chapters+" അധ്യായങ്ങളേയുള്ളൂ — "+ch+"-ാം അധ്യായം ഇല്ല.",
+    detailEn:book.en+" has "+book.chapters+" chapter(s), so chapter "+ch+" does not exist."}}
+  function checkChapter(ch){return ch>=1&&ch<=book.chapters}
+  if(!rest)return{ok:false,kind:"incomplete",raw:raw,book:book};
+  if((m=rest.match(/^(\d+)$/))){
+    var n=+m[1];
+    if(book.chapters===1)selections.push({chapter:1,start:n,end:n});
+    else{
+      if(!checkChapter(n))return badChapter(n);
+      selections.push({chapter:n,start:1,end:null,whole:true});
+    }
+  }else if((m=rest.match(/^(\d+)-(\d+)$/))&&rest.indexOf(":")<0){
+    var a=+m[1],b=+m[2];
+    if(book.chapters===1){
+      if(b<a)return{ok:false,kind:"unknown",raw:raw};
+      selections.push({chapter:1,start:a,end:b});
+    }else{
+      if(!checkChapter(a))return badChapter(a);
+      if(!checkChapter(b))return badChapter(b);
+      if(b<a)return{ok:false,kind:"unknown",raw:raw};
+      if(b-a+1>5)return{ok:false,kind:"toobig",raw:raw,book:book};
+      for(var ch=a;ch<=b;ch++)selections.push({chapter:ch,start:1,end:null,whole:true});
+    }
+  }else if((m=rest.match(/^(\d+):(.+)$/))){
+    var chapter=+m[1];
+    if(!checkChapter(chapter))return badChapter(chapter);
+    var tokens=m[2].split(","),valid=true;
+    tokens.forEach(function(tok){
+      var t;
+      if((t=tok.match(/^(\d+)$/))){
+        selections.push({chapter:chapter,start:+t[1],end:+t[1]});
+      }else if((t=tok.match(/^(\d+)-(\d+)$/))){
+        if(+t[2]<+t[1])valid=false;
+        selections.push({chapter:chapter,start:+t[1],end:+t[2]});
+      }else if((t=tok.match(/^(\d+)-(\d+):(\d+)$/))){
+        var endCh=+t[2];
+        if(!checkChapter(endCh)||endCh<chapter)valid=false;
+        else if(endCh-chapter+1>5)valid=false;
+        else{
+          selections.push({chapter:chapter,start:+t[1],end:null});
+          for(var c2=chapter+1;c2<endCh;c2++)
+            selections.push({chapter:c2,start:1,end:null,whole:true});
+          if(endCh>chapter)selections.push({chapter:endCh,start:1,end:+t[3]});
+          else selections[selections.length-1].end=+t[3];
+        }
+      }else valid=false;
+    });
+    if(!valid||!selections.length)return{ok:false,kind:"unknown",raw:raw};
+  }else return{ok:false,kind:"unknown",raw:raw};
+  for(var i=0;i<selections.length;i++){
+    var sel0=selections[i];
+    if(sel0.start<1)return{ok:false,kind:"unknown",raw:raw};
+    var maxV=VERSE_COUNTS[book.order-1][sel0.chapter-1];
+    var badV=sel0.start>maxV?sel0.start:(sel0.end&&sel0.end>maxV?sel0.end:null);
+    if(badV)return{ok:false,kind:"nonexistent",raw:raw,book:book,
+      detailMl:book.ml+" "+sel0.chapter+"-ാം അധ്യായത്തിൽ "+maxV+
+        " വാക്യങ്ങളേയുള്ളൂ — "+book.ml+" "+sel0.chapter+":"+badV+" എന്ന വാക്യം ഇല്ല.",
+      detailEn:book.en+" "+sel0.chapter+" has "+maxV+" verses, so "+
+        book.en+" "+sel0.chapter+":"+badV+" does not exist."};
+  }
+  var chapters=[];selections.forEach(function(sel){
+    if(chapters.indexOf(sel.chapter)<0)chapters.push(sel.chapter)});
+  if(chapters.length>5)return{ok:false,kind:"toobig",raw:raw,book:book};
+  var display=rest.replace(/-/g,"–").replace(/,/g,", ");
+  return{ok:true,raw:raw,book:book,selections:selections,chapters:chapters,
+    canonicalMl:book.ml+" "+display,canonicalEn:book.en+" "+display};
+}
+function cleanVerseText(parts){
+  return parts.join(" ").replace(/\s+/g," ")
+    .replace(/\s+([.,;:!?%\)\]])/g,"$1")
+    .replace(/([“‘\(])\s+/g,"$1")
+    .replace(/\s+([”’])/g,"$1").trim();
+}
+function fetchJson(url){
+  var ctrl=window.AbortController?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
+  return fetch(url,ctrl?{signal:ctrl.signal}:undefined).then(function(r){
+    if(timer)clearTimeout(timer);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  },function(e){if(timer)clearTimeout(timer);throw e});
+}
+function fetchChapter(trans,book,chapter){
+  var key=trans.id+"/"+book.id+"/"+chapter;
+  if(verseCache[key])return Promise.resolve(verseCache[key]);
+  var url="https://bible.helloao.org/api/"+trans.id+"/"+book.id+"/"+chapter+".json";
+  return fetchJson(url).then(function(d){
+    var verses=[];
+    ((d.chapter&&d.chapter.content)||[]).forEach(function(item){
+      if(item.type!=="verse")return;
+      var parts=[];
+      (item.content||[]).forEach(function(part){
+        if(typeof part==="string")parts.push(part);
+        else if(part&&typeof part.text==="string")parts.push(part.text);
+      });
+      verses.push({n:item.number,text:cleanVerseText(parts)});
+    });
+    if(!verses.length)throw new Error("No verses returned");
+    var out={verses:verses,max:d.numberOfVerses||verses[verses.length-1].n,fallback:null};
+    verseCache[key]=out;return out;
+  }).catch(function(primaryErr){
+    /* Labelled fallbacks, only if the main source cannot load. */
+    var fb;
+    if(trans.lang==="ml"){
+      fb=fetchJson("https://bolls.life/get-text/MOV/"+book.order+"/"+chapter+"/").then(function(rows){
+        var verses=rows.map(function(r){return{n:r.verse,
+          text:cleanVerseText([String(r.text||"").replace(/<[^>]+>/g," ")])}});
+        if(!verses.length)throw primaryErr;
+        return{verses:verses,max:verses[verses.length-1].n,
+          fallback:{label:"സത്യവേദപുസ്തകം O.V. (പഴയ പരിഭാഷ) — Malayalam Old Version",
+            attrib:"Shown from the Malayalam Old Version (Sathyavedapusthakam O.V.) via Bolls because the selected Malayalam text could not load. The 1910 text is in the public domain."}};
+      });
+    }else{
+      var code=trans.id==="eng_kjv"?"kjv":"web";
+      fb=fetchJson("https://bible-api.com/"+encodeURIComponent(book.en+" "+chapter)+
+        "?translation="+code).then(function(d){
+        var verses=(d.verses||[]).map(function(v){return{n:v.verse,text:cleanVerseText([v.text])}});
+        if(!verses.length)throw primaryErr;
+        return{verses:verses,max:verses[verses.length-1].n,
+          fallback:{label:(code==="kjv"?"King James Version (KJV)":"World English Bible (WEB)")+" — English",
+            attrib:(code==="kjv"?"King James Version":"World English Bible")+
+              ", public domain, via bible-api.com (fallback source)."}};
+      });
+    }
+    return fb.then(function(out){verseCache[key]=out;return out});
+  });
+}
+function renderVerseTransSeg(){
+  $("verseTransSeg").innerHTML=VERSE_TRANSLATIONS.map(function(tr){
+    return '<button type="button" data-vtrans="'+tr.id+'" class="'+
+      (tr.id===verseTranslationId?"on":"")+'">'+esc(tr.short)+'</button>'}).join("");
+  $("verseTransSeg").querySelectorAll("[data-vtrans]").forEach(function(b){
+    b.onclick=function(){
+      verseTranslationId=b.getAttribute("data-vtrans");renderVerseTransSeg();
+      var input=$("versePanelInput").value.trim();
+      if(input)showVerses(input,true);
+    }});
+}
+function renderVerseExamples(){
+  var html=VERSE_EXAMPLES.map(function(ex){
+    return '<button type="button" data-vexample="'+esc(ex)+'">'+esc(ex)+'</button>'}).join("");
+  ["verseExamples","versePanelExamples"].forEach(function(id){
+    $(id).innerHTML=html;
+    $(id).querySelectorAll("[data-vexample]").forEach(function(b){
+      b.onclick=function(){showVerses(b.getAttribute("data-vexample"))}});
+  });
+}
+function openVersePanel(focusInput){
+  if(!$("verseSheet").classList.contains("open"))verseReturnFocus=document.activeElement;
+  $("verseBackdrop").classList.add("open");
+  $("verseSheet").classList.add("open");
+  $("verseSheet").setAttribute("aria-hidden","false");
+  renderVerseTransSeg();
+  if(!verseState&&!$("verseResult").innerHTML)
+    $("verseResult").innerHTML='<p class="hint" style="font-size:14.5px">'+
+      '<span class="ml">റഫറൻസ് ടൈപ്പ് ചെയ്യുക — ഉദാ. യോഹന്നാൻ 3:16, യോഹന്നാൻ 3:16-18, റോമർ 8:28. '+
+      'വാക്യങ്ങൾ മലയാളത്തിൽ (IRV) കാണിക്കും; സത്യവേദപുസ്തകം 1910-ഉം English KJV/WEB-ഉം തിരഞ്ഞെടുക്കാം.</span><br>'+
+      'Type a reference — e.g. John 3:16, John 3:16-18, Romans 8:28. Verses show in Malayalam (IRV) by default.</p>';
+  if(focusInput)setTimeout(function(){$("versePanelInput").focus()},80);
+}
+function closeVersePanel(){
+  $("verseBackdrop").classList.remove("open");
+  $("verseSheet").classList.remove("open");
+  $("verseSheet").setAttribute("aria-hidden","true");
+  if(verseReturnFocus&&verseReturnFocus.focus)verseReturnFocus.focus();
+}
+function verseErrorHtml(parsed){
+  var titleMl,titleEn,bodyMl,bodyEn;
+  if(parsed.kind==="nonexistent"){
+    titleMl="ഈ റഫറൻസ് ഇല്ല";titleEn="This reference does not exist";
+    bodyMl=parsed.detailMl||"ഈ അധ്യായം / വാക്യം ബൈബിളിൽ ഇല്ല.";
+    bodyEn=parsed.detailEn||"That chapter or verse is not in the Bible.";
+  }else if(parsed.kind==="incomplete"){
+    titleMl="അധ്യായം കൂടി ചേർക്കുക";titleEn="Add a chapter";
+    bodyMl="ഉദാ. "+parsed.book.ml+" 3:16 എന്ന് ടൈപ്പ് ചെയ്യുക.";
+    bodyEn="For example, type "+parsed.book.en+" 3:16.";
+  }else if(parsed.kind==="toobig"){
+    titleMl="കുറച്ച് ചെറിയ ഭാഗം തിരഞ്ഞെടുക്കുക";titleEn="Choose a smaller passage";
+    bodyMl="ഒരേസമയം കുറച്ച് അധ്യായങ്ങൾ മാത്രം കാണിക്കാം. റഫറൻസ് ചെറുതാക്കുക.";
+    bodyEn="Only a few chapters can be shown at once. Please narrow the reference.";
+  }else{
+    titleMl="റഫറൻസ് മനസ്സിലായില്ല";titleEn="Could not understand that reference";
+    bodyMl="പുസ്തകത്തിന്റെ പേര്, അധ്യായം, വാക്യം എന്നിവ പരിശോധിക്കുക — ഉദാ. യോഹന്നാൻ 3:16 അല്ലെങ്കിൽ John 3:16-18.";
+    bodyEn="Check the book name, chapter and verse — e.g. യോഹന്നാൻ 3:16 or John 3:16-18.";
+  }
+  return '<div class="verseerror" role="alert"><h3>⚠ <span class="ml">'+esc(titleMl)+
+    '</span> · '+esc(titleEn)+'</h3>'+
+    (parsed.raw?'<p><strong>'+esc(parsed.raw)+'</strong></p>':"")+
+    '<p class="ml">'+esc(bodyMl)+'</p><p>'+esc(bodyEn)+'</p></div>';
+}
+function showVerses(input,keepPanel){
+  var raw=String(input||"").trim();
+  openVersePanel(false);
+  $("versePanelInput").value=raw;
+  $("verseLookupInput").value=raw;
+  var parsed=parseReference(raw);
+  var req=++verseRequestNo;
+  if(!parsed.ok){
+    verseState=null;
+    $("verseResult").innerHTML=verseErrorHtml(parsed);
+    $("verseBody").scrollTop=0;
+    return;
+  }
+  var trans=verseTrans();
+  $("verseResult").innerHTML='<div class="verseloading"><div class="spinner"></div>'+
+    '<span class="ml">വാക്യങ്ങൾ കൊണ്ടുവരുന്നു…</span> Loading verses…<br>'+
+    '<span class="hint">'+esc(parsed.canonicalMl)+' · '+esc(parsed.canonicalEn)+'</span></div>';
+  Promise.all(parsed.chapters.map(function(ch){
+    return fetchChapter(trans,parsed.book,ch).then(function(data){
+      return{chapter:ch,data:data}})}))
+  .then(function(results){
+    if(req!==verseRequestNo)return;
+    var byChapter={};
+    results.forEach(function(r){byChapter[r.chapter]=r.data});
+    /* Verse-existence check against the real chapter length. */
+    for(var i=0;i<parsed.selections.length;i++){
+      var sel=parsed.selections[i],max=byChapter[sel.chapter].max;
+      var bad=sel.start>max?sel.start:(sel.end&&sel.end>max?sel.end:null);
+      if(bad){
+        verseState=null;
+        $("verseResult").innerHTML=verseErrorHtml({kind:"nonexistent",raw:raw,
+          detailMl:parsed.book.ml+" "+sel.chapter+"-ാം അധ്യായത്തിൽ "+max+
+            " വാക്യങ്ങളേയുള്ളൂ — "+parsed.book.ml+" "+sel.chapter+":"+bad+" എന്ന വാക്യം ഇല്ല.",
+          detailEn:parsed.book.en+" "+sel.chapter+" has "+max+" verses, so "+
+            parsed.book.en+" "+sel.chapter+":"+bad+" does not exist."});
+        $("verseBody").scrollTop=0;
+        return;
+      }
+      if(!sel.end)sel.end=max;
+    }
+    var total=0;
+    parsed.selections.forEach(function(sel){total+=sel.end-sel.start+1});
+    if(total>250){
+      verseState=null;
+      $("verseResult").innerHTML=verseErrorHtml({kind:"toobig",raw:raw});
+      return;
+    }
+    verseState={parsed:parsed,byChapter:byChapter,trans:trans,
+      showContext:false,raw:raw};
+    renderVerseResult();
+  }).catch(function(){
+    if(req!==verseRequestNo)return;
+    verseState=null;
+    $("verseResult").innerHTML='<div class="verseerror" role="alert"><h3>⚠ '+
+      '<span class="ml">വാക്യങ്ങൾ കൊണ്ടുവരാൻ കഴിഞ്ഞില്ല</span> · Could not load the verses</h3>'+
+      '<p class="ml">ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക. നിങ്ങളുടെ തിരുത്തലുകളും കമന്റുകളും സുരക്ഷിതമാണ്.</p>'+
+      '<p>Check the internet connection and try again. Your marks and comments are untouched.</p>'+
+      '<p><button class="btn primary" id="verseRetry" type="button">↻ <span class="ml">വീണ്ടും ശ്രമിക്കുക</span> · Retry</button></p></div>';
+    $("verseRetry").onclick=function(){showVerses(raw,true)};
+  });
+}
+function selectedVerseSet(){
+  var set={};
+  if(!verseState)return set;
+  verseState.parsed.selections.forEach(function(sel){
+    for(var v=sel.start;v<=sel.end;v++)set[sel.chapter+":"+v]=true});
+  return set;
+}
+function verseInsertText(){
+  if(!verseState)return"";
+  var p=verseState.parsed,trans=verseState.trans;
+  var fallback=verseState.byChapter[p.chapters[0]].fallback;
+  var label=fallback?fallback.label:trans.label;
+  var ref=trans.lang==="ml"?p.canonicalMl:p.canonicalEn;
+  var lines=[];
+  p.selections.forEach(function(sel){
+    verseState.byChapter[sel.chapter].verses.forEach(function(v){
+      if(v.n>=sel.start&&v.n<=sel.end)
+        lines.push((p.chapters.length>1?sel.chapter+":":"")+v.n+" "+v.text);
+    });
+  });
+  return ref+" ("+label+"): “"+lines.join(" ")+"”";
+}
+function studentTransNote(trans){
+  var student=translationName(cur());
+  var mapped=null;
+  if(/IRV|ഇന്ത്യൻ റിവൈസ്ഡ്/i.test(student))mapped="mal_irv";
+  else if(/സത്യവേദപുസ്തകം|Sathyavedapusthakam/i.test(student))mapped="mal_fbf";
+  else if(/KJV|King James/i.test(student))mapped="eng_kjv";
+  else if(/\bWEB\b|World English/i.test(student))mapped="ENGWEBP";
+  if(mapped===trans.id)
+    return '<span class="ml">വിദ്യാർത്ഥി ഉപയോഗിച്ച പരിഭാഷ തന്നെയാണ് ഇത്.</span> This matches the student’s selected translation.';
+  return '<span class="ml">വിദ്യാർത്ഥിയുടെ പരിഭാഷ: '+esc(student)+'. ഇവിടെ കാണിക്കുന്നത് മുകളിൽ പറഞ്ഞ പരിഭാഷയാണ് — വാക്കുകൾ വ്യത്യാസപ്പെട്ടാൽ വിദ്യാർത്ഥിയുടെ പരിഭാഷയുമായി ഒത്തുനോക്കുക.</span><br>'+
+    'Student’s translation: '+esc(student)+'. The text above is the translation named here; '+
+    'freely licensed texts only are shown, so check wording against the student’s translation if it differs.';
+}
+function renderVerseResult(){
+  if(!verseState)return;
+  var p=verseState.parsed,trans=verseState.trans,set=selectedVerseSet();
+  var fallback=null;
+  p.chapters.forEach(function(ch){
+    if(verseState.byChapter[ch].fallback)fallback=verseState.byChapter[ch].fallback});
+  var wholeAlready=p.selections.every(function(sel){return sel.whole});
+  var html='<h3 class="versetitle"><span class="ml">'+esc(p.canonicalMl)+'</span></h3>'+
+    '<p class="versenote" style="margin-bottom:2px">'+esc(p.canonicalEn)+'</p>'+
+    '<p class="versetranslation">'+esc(fallback?fallback.label:trans.label)+'</p>'+
+    '<p class="versenote">'+studentTransNote(trans)+'</p>'+
+    '<div class="versetext'+(trans.lang==="ml"?" ml":"")+'">';
+  p.chapters.forEach(function(ch){
+    if(p.chapters.length>1||verseState.showContext)
+      html+='<p style="font-weight:800;color:var(--muted);font-size:14px;margin:10px 0 6px">'+
+        esc(trans.lang==="ml"?p.book.ml:p.book.en)+' '+ch+'</p>';
+    verseState.byChapter[ch].verses.forEach(function(v){
+      var selected=!!set[ch+":"+v.n];
+      if(!verseState.showContext&&!selected)return;
+      html+='<p class="'+(selected?(verseState.showContext?"selectedverse":""):"contextverse")+
+        '" id="verse-'+ch+'-'+v.n+'"><span class="vnum">'+v.n+'</span>'+esc(v.text)+'</p>';
+    });
+  });
+  html+='</div><div class="verseactions">'+
+    '<button class="btn primary" id="verseInsertBtn" type="button">📌 <span class="ml">കമന്റിൽ ചേർക്കുക</span> · Insert into comment</button>'+
+    '<button class="btn" id="verseCopyBtn" type="button">⧉ <span class="ml">പകർത്തുക</span> · Copy verse</button>';
+  if(!wholeAlready)
+    html+='<button class="btn" id="verseContextBtn" type="button">'+
+      (verseState.showContext?'◉ <span class="ml">തിരഞ്ഞെടുത്ത വാക്യങ്ങൾ മാത്രം</span> · Selected only'
+        :'☰ <span class="ml">മുഴുവൻ അധ്യായം / സന്ദർഭം</span> · Whole chapter / context')+'</button>';
+  html+='<button class="btn" id="verseAddRefBtn" type="button">＋ <span class="ml">റഫറൻസ് പരിശോധനയിൽ ചേർക്കുക</span> · Add to reference checks</button>'+
+    '</div><div class="verseattrib">'+(fallback?fallback.attrib:trans.attrib)+'</div>';
+  $("verseResult").innerHTML=html;
+  $("verseInsertBtn").onclick=insertVerseIntoComment;
+  $("verseCopyBtn").onclick=function(){copyText(verseInsertText())};
+  var ctxBtn=$("verseContextBtn");
+  if(ctxBtn)ctxBtn.onclick=function(){
+    verseState.showContext=!verseState.showContext;renderVerseResult();
+    if(verseState.showContext){
+      var first=p.selections[0],el=$("verse-"+first.chapter+"-"+first.start);
+      if(el)el.scrollIntoView({block:"center",behavior:"smooth"});
+    }
+  };
+  $("verseAddRefBtn").onclick=function(){
+    var ref=p.canonicalMl;
+    var exists=cur().references.some(function(r){return r.ref.trim()===ref});
+    if(!exists)cur().references.push({ref:ref,exists:"unchecked",
+      wording:"unchecked",context:"unchecked",note:""});
+    renderRefs();closeVersePanel();showTab("refs");
+    toast(uiLang==="ml"?"റഫറൻസ് പരിശോധനയിൽ ചേർത്തു ✓":"Added to reference checks ✓");
+  };
+}
+function copyText(txt){
+  function done(){toast(uiLang==="ml"?"വാക്യം പകർത്തി ✓":"Verse copied ✓")}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(txt).then(done,function(){fallbackCopy()});
+  else fallbackCopy();
+  function fallbackCopy(){
+    var ta=document.createElement("textarea");ta.value=txt;
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast(txt.slice(0,80)+"…")}
+    ta.remove();
+  }
+}
+function insertVerseIntoComment(){
+  var text=verseInsertText();
+  if(!text)return;
+  var composerOpen=$("composer").style.display!=="none";
+  closeVersePanel();
+  if(composerOpen){
+    var ta=$("commentText");
+    ta.value=ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n"+text:text;
+    showTab("comments");
+    setTimeout(function(){ta.focus()},80);
+    toast(uiLang==="ml"?"വാക്യം കമന്റിൽ ചേർത്തു ✓":"Verse inserted into the comment ✓");
+    return;
+  }
+  pendingVerseInsert=text;
+  tool="pin";renderToolbar();
+  if(curPage()){
+    toast(uiLang==="ml"?"വാക്യം കമന്റായി വെക്കാൻ പേജിൽ തൊടുക 📌":
+      "Tap a place on the page to pin this verse as a comment 📌");
+    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
+  }else{
+    toast(uiLang==="ml"?"ആദ്യം പേജ് അപ്‌ലോഡ് ചെയ്യുക; എന്നിട്ട് പിൻ ടൂൾകൊണ്ട് തൊടുമ്പോൾ വാക്യം കമന്റിൽ വരും":
+      "Upload a page first — the verse will fill the comment when you tap with the pin tool");
+  }
+}
+function linkifyRefs(text){
+  var names=[];
+  BOOKDATA.forEach(function(b){names.push(b.en);names.push(b.ml)});
+  names.push("Psalm","പ്രവൃത്തികൾ","ലൂക്കൊസ്","കൊലൊസ്സ്യർ");
+  names.sort(function(a,b){return b.length-a.length});
+  var escRe=function(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")};
+  var re=new RegExp("(^|[^A-Za-z0-9])("+names.map(escRe).join("|")+
+    ")\\s*\\d{1,3}(?::\\d{1,3}(?:\\s*[-–]\\s*(?:\\d{1,3}:)?\\d{1,3})?)?","g");
+  var out="",last=0,m;
+  while((m=re.exec(text))!==null){
+    var ref=m[0].slice(m[1].length);
+    var start=m.index+m[1].length;
+    out+=esc(text.slice(last,start))+
+      '<button type="button" class="verselink" data-verse-ref="'+esc(ref)+
+      '" title="Show verses / വാക്യങ്ങൾ കാണുക">📖 '+esc(ref)+'</button>';
+    last=start+ref.length;
+  }
+  return out+esc(text.slice(last));
+}
+function checkTextSelection(){
+  if($("verseSheet").classList.contains("open"))return;
+  var text="";
+  var ae=document.activeElement;
+  if(ae&&(ae.tagName==="TEXTAREA"||ae.tagName==="INPUT")&&
+     typeof ae.selectionStart==="number"&&ae.selectionEnd>ae.selectionStart)
+    text=ae.value.slice(ae.selectionStart,ae.selectionEnd);
+  else if(window.getSelection)text=String(window.getSelection());
+  text=text.trim().replace(/\s+/g," ");
+  var parsed=text.length>=4&&text.length<=40?parseReference(text):null;
+  if(parsed&&parsed.ok){
+    selectedRefText=text;
+    $("selectionVerseBtn").innerHTML="📖 <span class=\"ml\">വാക്യം കാണുക</span> · Show "+esc(text);
+    $("selectionVerseBtn").classList.add("show");
+  }else{
+    selectedRefText="";
+    $("selectionVerseBtn").classList.remove("show");
+  }
+}
+function bindVerse(){
+  renderVerseExamples();renderVerseTransSeg();
+  $("verseBtn").onclick=function(){openVersePanel(true)};
+  $("verseClose").onclick=closeVersePanel;
+  $("verseBackdrop").onclick=closeVersePanel;
+  $("verseLookupBtn").onclick=function(){showVerses($("verseLookupInput").value)};
+  $("versePanelBtn").onclick=function(){showVerses($("versePanelInput").value,true)};
+  [["verseLookupInput"],["versePanelInput"]].forEach(function(x){
+    $(x[0]).addEventListener("keydown",function(ev){
+      if(ev.key==="Enter"){ev.preventDefault();showVerses($(x[0]).value,true)}});
+  });
+  $("selectionVerseBtn").onclick=function(){
+    $("selectionVerseBtn").classList.remove("show");
+    if(selectedRefText)showVerses(selectedRefText);
+  };
+  document.addEventListener("selectionchange",function(){
+    clearTimeout(bindVerse._t);bindVerse._t=setTimeout(checkTextSelection,250)});
+  document.addEventListener("mouseup",function(){setTimeout(checkTextSelection,30)});
+  document.addEventListener("touchend",function(){setTimeout(checkTextSelection,30)},{passive:true});
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape"&&$("verseSheet").classList.contains("open"))closeVersePanel();
+  });
+}
+
+
+/* ---------------- AI-use review ---------------- */
+function renderAI(){
+  var a=cur();
+  $("aiChecks").innerHTML=AI_ITEMS.map(function(item){
+    return '<label class="check"><input type="checkbox" data-ai="'+item.key+'"'+
+      (a.ai.checks[item.key]?" checked":"")+'><span><b>'+esc(uiLang==="ml"?item.ml:item.en)+
+      '</b><span>'+esc(uiLang==="ml"?item.hintMl:item.hintEn)+'</span></span></label>'}).join("");
+  $("aiChecks").querySelectorAll("[data-ai]").forEach(function(cb){cb.onchange=function(){
+    cur().ai.checks[cb.getAttribute("data-ai")]=cb.checked}});
+  document.querySelectorAll("#aiLevels .level").forEach(function(b){
+    b.classList.toggle("on",a.ai.level===b.getAttribute("data-level"));
+    b.onclick=function(){cur().ai.level=b.getAttribute("data-level");renderAI()};
+  });
+  $("followUps").innerHTML=FOLLOWUPS[uiLang].map(function(f){return "<li>"+esc(f)+"</li>"}).join("");
+  $("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
+}
+
+/* ---------------- summary text ---------------- */
+function translationName(a){
+  return a.translation.indexOf("Other")===0?(a.translationOther||"Other"):a.translation;
+}
+function summaryText(includeAI){
+  var a=cur(),t=totals(),lines=[];
+  lines.push((a.title||"Assignment")+(a.student?" — "+a.student:""));
+  if(a.course||a.subject)lines.push([a.course,a.subject].filter(Boolean).join(" · "));
+  lines.push((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+" · Bible: "+translationName(a)+" · "+a.date);
+  lines.push("");
+  lines.push(uiLang==="ml"?"മാർക്ക്:":"Marks:");
+  RUBRIC.forEach(function(r){var v=a.rubric[r.key];
+    lines.push("• "+(a.lang==="ml"?r.ml:r.en)+": "+(v.got===""?"—":v.got)+" / "+v.max)});
+  lines.push((uiLang==="ml"?"ആകെ: ":"Total: ")+t.got+" / "+t.max+" ("+t.pct+"%)");
+  if(a.qmarks.length){lines.push("");a.qmarks.forEach(function(q){
+    lines.push("• "+(q.label||"Q")+": "+(q.got===""?"—":q.got)+" / "+(q.max||"—"))})}
+  var comments=allComments();
+  if(comments.length){lines.push("");lines.push(uiLang==="ml"?"അഭിപ്രായങ്ങൾ:":"Comments:");
+    comments.forEach(function(x,i){lines.push((i+1)+". ("+(uiLang==="ml"?"പേജ് ":"p.")+(x.page+1)+") "+x.c.text)})}
+  if(a.references.length){lines.push("");lines.push(uiLang==="ml"?"റഫറൻസ് പരിശോധന:":"Reference checks:");
+    a.references.forEach(function(r){var iss=refIssues(r);
+      lines.push("• "+(r.ref||"—")+": "+(iss.length?iss.join("; "):(uiLang==="ml"?"ശരിയാണ് ✓":"OK ✓"))+
+        (r.note?" — "+r.note:""))})}
+  if(a.feedback.trim()){lines.push("");lines.push((uiLang==="ml"?"പൊതു അഭിപ്രായം:":"Overall feedback:"));lines.push(a.feedback.trim())}
+  if(includeAI&&a.ai.include){
+    lines.push("");lines.push("— AI-use review (internal, indicators only — not proof) —");
+    AI_ITEMS.forEach(function(item){if(a.ai.checks[item.key])lines.push("• "+item.en)});
+    if(a.ai.level)lines.push("Concern level: "+{low:"Low",check:"Check further",high:"High concern"}[a.ai.level]);
+    if(a.ai.evidence.trim())lines.push("Evidence notes: "+a.ai.evidence.trim());
+  }
+  return lines.join("\n");
+}
+
+/* ---------------- export corrected PDF ----------------
+   Pages are rendered to images first, so Malayalam text, pen marks and
+   comment pins appear exactly as the tutor sees them. */
+function wrapText(ctx,text,maxW){
+  var out=[];
+  String(text).split(/\n/).forEach(function(para){
+    if(!para){out.push("");return}
+    var words=para.split(/\s+/),line="";
+    words.forEach(function(w){
+      var test=line?line+" "+w:w;
+      if(ctx.measureText(test).width>maxW&&line){out.push(line);line=w}else line=test;
+    });
+    if(line)out.push(line);
+  });
+  return out;
+}
+function summaryCanvases(){
+  var a=cur(),W=1240,H=1754,M=96;
+  var pages=[],c,ctx,y;
+  function newPage(){
+    c=document.createElement("canvas");c.width=W;c.height=H;ctx=c.getContext("2d");
+    ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
+    ctx.fillStyle="#0f766e";ctx.fillRect(0,0,W,16);
+    y=M;pages.push(c);
+  }
+  function ensure(space){if(y+space>H-M)newPage()}
+  function text(str,size,weight,color,spaceAfter){
+    ctx.font=weight+" "+size+'px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+    ctx.fillStyle=color||"#16211b";
+    wrapText(ctx,str,W-M*2).forEach(function(line){
+      ensure(size*1.45);ctx.fillText(line,M,y);y+=size*1.45;
+    });
+    y+=spaceAfter||0;
+  }
+  function rule(){ensure(30);ctx.strokeStyle="#d7dfd9";ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(M,y);ctx.lineTo(W-M,y);ctx.stroke();y+=34}
+  newPage();
+  text(a.lang==="ml"?"തിരുത്തിയ അസൈൻമെന്റ്":"Corrected assignment",30,"700","#0f766e",6);
+  text(a.title||(a.lang==="ml"?"അസൈൻമെന്റ്":"Assignment"),52,"700","#16211b",14);
+  var meta=[];
+  if(a.student)meta.push((a.lang==="ml"?"വിദ്യാർത്ഥി: ":"Student: ")+a.student);
+  if(a.course)meta.push(a.course);
+  if(a.subject)meta.push(a.subject);
+  if(a.date)meta.push(a.date);
+  if(meta.length)text(meta.join("   ·   "),30,"500","#43534a",4);
+  text((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+"   ·   Bible: "+translationName(a),30,"500","#43534a",10);
+  rule();
+  var t=totals();
+  text((a.lang==="ml"?"മാർക്ക്":"Marks")+"   —   "+t.got+" / "+t.max+"  ("+t.pct+"%)",40,"700","#16211b",16);
+  RUBRIC.forEach(function(r){
+    var v=a.rubric[r.key];
+    ensure(52);
+    ctx.font='500 31px "Noto Sans Malayalam","Libre Franklin",sans-serif';ctx.fillStyle="#16211b";
+    ctx.fillText(a.lang==="ml"?r.ml:r.en,M,y);
+    ctx.font='700 31px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+    var score=(v.got===""?"—":v.got)+" / "+v.max;
+    ctx.fillText(score,W-M-ctx.measureText(score).width,y);
+    y+=52;
+  });
+  if(a.qmarks.length){
+    y+=10;text(a.lang==="ml"?"ഓരോ ചോദ്യത്തിനുമുള്ള മാർക്ക്":"Marks per question",34,"700","#16211b",8);
+    a.qmarks.forEach(function(q){text("•  "+(q.label||"Q")+":  "+(q.got===""?"—":q.got)+" / "+(q.max||"—"),30,"500",null,2)});
+  }
+  if(a.feedback.trim()){
+    rule();text(a.lang==="ml"?"പൊതു അഭിപ്രായം":"Overall feedback",36,"700","#16211b",10);
+    text(a.feedback.trim(),32,"400",null,6);
+  }
+  var comments=allComments();
+  if(comments.length){
+    rule();text(a.lang==="ml"?"പേജുകളിലെ അഭിപ്രായങ്ങൾ":"Comments on the pages",36,"700","#16211b",12);
+    comments.forEach(function(x,i){
+      text((i+1)+".  ("+(a.lang==="ml"?"പേജ് ":"page ")+(x.page+1)+")  "+x.c.text,31,"400",null,8);
+    });
+  }
+  if(a.references.length){
+    rule();text(a.lang==="ml"?"റഫറൻസ് പരിശോധന":"Reference checks",36,"700","#16211b",12);
+    a.references.forEach(function(r){
+      var iss=refIssues(r);
+      text("•  "+(r.ref||"—")+" — "+(iss.length?iss.join("; "):(a.lang==="ml"?"ശരിയാണ് ✓":"correct ✓"))+
+        (r.note?".  "+r.note:""),31,"400",null,8);
+    });
+  }
+  if(a.ai.include){
+    newPage();
+    text("AI-use review — internal",40,"700","#b45309",10);
+    text("Indicators only, not proof. Included because the tutor explicitly chose to include it.",30,"500","#43534a",16);
+    var any=false;
+    AI_ITEMS.forEach(function(item){if(a.ai.checks[item.key]){any=true;text("•  "+item.en,31,"400",null,6)}});
+    if(!any)text("No indicators ticked.",31,"400",null,6);
+    if(a.ai.level)text("Concern level: "+{low:"Low",check:"Check further",high:"High concern"}[a.ai.level],32,"700",null,8);
+    if(a.ai.evidence.trim()){text("Evidence notes:",32,"700",null,6);text(a.ai.evidence.trim(),31,"400",null,6)}
+    text("Suggested follow-ups:",32,"700",null,8);
+    FOLLOWUPS.en.forEach(function(f){text("•  "+f,30,"400",null,6)});
+  }
+  return pages;
+}
+function annotatedPageCanvas(p,pageIndex){
+  var scale=Math.min(1,1700/Math.max(p.w,p.h));
+  var c=document.createElement("canvas");
+  c.width=Math.round(p.w*scale);c.height=Math.round(p.h*scale);
+  var ctx=c.getContext("2d");
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);
+  ctx.drawImage(p.img,0,0,c.width,c.height);
+  drawAnnotationsOn(ctx,c.width,c.height,p.annotations);
+  var numbered=allComments();
+  p.comments.forEach(function(cm){
+    var idx=numbered.findIndex(function(x){return x.c.id===cm.id});
+    var x=cm.x*c.width,y=cm.y*c.height,r=Math.max(20,c.width*0.022);
+    ctx.save();
+    ctx.fillStyle="#c81e1e";ctx.strokeStyle="#fff";ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(x,y-r,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-r*0.55,y-r*0.35);ctx.lineTo(x,y);ctx.lineTo(x+r*0.55,y-r*0.35);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="800 "+Math.round(r*1.05)+'px "Libre Franklin",sans-serif';
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(String(idx+1),x,y-r+1);
+    ctx.restore();
+  });
+  ctx.save();
+  ctx.fillStyle="rgba(22,33,27,.75)";
+  ctx.font='600 '+Math.max(20,c.width*0.018)+'px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+  ctx.textAlign="right";
+  ctx.fillText((cur().lang==="ml"?"പേജ് ":"Page ")+(pageIndex+1),c.width-26,c.height-24);
+  ctx.restore();
+  return c;
+}
+function buildCorrectedPdf(){
+  var a=cur();
+  if(!a.pages.length){
+    toast(uiLang==="ml"?"ആദ്യം PDF അപ്‌ലോഡ് ചെയ്യുക":"Upload the student's PDF first");
+    return Promise.reject(new Error("no-pages"));
+  }
+  if(!window.jspdf){
+    toast("PDF exporter could not load — please restart the app.");
+    return Promise.reject(new Error("no-jspdf"));
+  }
+  /* Load Malayalam explicitly so inserted Malayalam verses render in
+     the exported PDF exactly as seen, even if no Malayalam was on
+     screen before exporting. */
+  var ready=Promise.resolve();
+  if(document.fonts&&document.fonts.load){
+    ready=Promise.all([
+      document.fonts.load('400 32px "Noto Sans Malayalam"',"യോഹന്നാൻ 3:16 ദൈവം ലോകത്തെ സ്നേഹിച്ചു"),
+      document.fonts.load('700 32px "Noto Sans Malayalam"',"യോഹന്നാൻ വാക്യങ്ങൾ"),
+      document.fonts.ready
+    ]).catch(function(){});
+  }
+  return ready.then(function(){
+    var JsPDF=window.jspdf.jsPDF;
+    var canvases=summaryCanvases();
+    a.pages.forEach(function(p,i){canvases.push(annotatedPageCanvas(p,i))});
+    var doc=null;
+    canvases.forEach(function(c,i){
+      var orient=c.width>c.height?"landscape":"portrait";
+      if(i===0)doc=new JsPDF({unit:"pt",format:"a4",orientation:orient});
+      else doc.addPage("a4",orient);
+      var pw=doc.internal.pageSize.getWidth(),ph=doc.internal.pageSize.getHeight();
+      var sc=Math.min(pw/c.width,ph/c.height);
+      doc.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",
+        (pw-c.width*sc)/2,(ph-c.height*sc)/2,c.width*sc,c.height*sc);
+    });
+    var name=((a.student||"student")+"-"+(a.title||"assignment")+"-corrected")
+      .replace(/[^\w\u0D00-\u0D7F-]+/g,"-").replace(/^-+|-+$/g,"")+".pdf";
+    return{blob:doc.output("blob"),name:name};
+  });
+}
+function markChecked(){
+  var a=cur();
+  if(a.status!=="checked"){a.status="checked";syncDetails();renderQueue()}
+  scheduleSave();
+}
+function blobToBase64(blob){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){res(String(r.result).split(",")[1]||"")};
+    r.onerror=function(){rej(r.error)};
+    r.readAsDataURL(blob);
+  });
+}
+function nativeBridge(){
+  var b=window.AssignmentCheckerNative;
+  return b&&(typeof b.shareFile==="function"||typeof b.saveFile==="function")?b:null;
+}
+function downloadBlob(blob,name){
+  var bridge=nativeBridge();
+  if(bridge&&typeof bridge.saveFile==="function"){
+    blobToBase64(blob).then(function(b64){
+      bridge.saveFile(name,b64,blob.type||"application/octet-stream")});
+    return;
+  }
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement("a");link.href=url;link.download=name;
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+}
+function exportPdf(){
+  var btn=$("exportBtn");btn.disabled=true;
+  buildCorrectedPdf().then(function(out){
+    downloadBlob(out.blob,out.name);markChecked();
+    toast(uiLang==="ml"?"തിരുത്തിയ PDF ഡൗൺലോഡ് ചെയ്തു ✓":"Corrected PDF downloaded ✓");
+  }).catch(function(e){
+    if(e&&e.message!=="no-pages"&&e.message!=="no-jspdf")
+      toast("Export failed: "+(e.message||e));
+  }).then(function(){btn.disabled=false});
+}
+function sharePdf(){
+  var btn=$("shareBtn");btn.disabled=true;
+  buildCorrectedPdf().then(function(out){
+    var bridge=nativeBridge();
+    if(bridge&&typeof bridge.shareFile==="function"){
+      return blobToBase64(out.blob).then(function(b64){
+        bridge.shareFile(out.name,b64,"application/pdf");
+        markChecked();
+        toast(uiLang==="ml"?"പങ്കിടാൻ തുറന്നു ✓":"Share sheet opened ✓");
+      });
+    }
+    var file=null;
+    try{file=new File([out.blob],out.name,{type:"application/pdf"})}catch(e){}
+    var a=cur();
+    var shareData={title:(a.title||"Corrected assignment")+(a.student?" — "+a.student:""),
+      text:uiLang==="ml"?"തിരുത്തിയ അസൈൻമെന്റ് PDF":"Corrected assignment PDF"};
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      shareData.files=[file];
+      return navigator.share(shareData).then(function(){
+        markChecked();
+        toast(uiLang==="ml"?"പങ്കിട്ടു ✓":"Shared ✓");
+      });
+    }
+    /* Fallback: download, then attach it in WhatsApp/email. */
+    downloadBlob(out.blob,out.name);markChecked();
+    toast(uiLang==="ml"?
+      "ഈ ബ്രൗസറിൽ നേരിട്ട് പങ്കിടാനാവില്ല — PDF ഡൗൺലോഡ് ചെയ്തു; WhatsApp-ൽ Document ആയി ചേർക്കുക":
+      "Direct share isn't available in this browser — PDF downloaded; attach it as a Document in WhatsApp/email");
+    return null;
+  }).catch(function(e){
+    if(e&&e.name==="AbortError")return; /* tutor closed the share sheet */
+    if(e&&e.message!=="no-pages"&&e.message!=="no-jspdf")
+      toast("Share failed: "+(e.message||e));
+  }).then(function(){btn.disabled=false});
+}
+
+/* ---------------- init ---------------- */
+function init(){
+  fillTranslations();
+  loadLibrary().then(function(restored){initRest(restored)},
+    function(){initRest(false)});
+}
+function initRest(restored){
+  var bookOptions=[];
+  BOOKDATA.forEach(function(b){bookOptions.push(b.ml+" ");bookOptions.push(b.en+" ")});
+  $("bookList").innerHTML=bookOptions.map(function(b){
+    return '<option value="'+esc(b)+'">'}).join("");
+  bindDetails();bindDrawing();bindComments();bindVerse();renderToolbar();
+  applyI18n();syncDetails();setWriteLang(qcLang);renderAll();
+  if(restored)setSaveStatus(uiLang==="ml"?
+    "✓ ഈ ടാബിൽ സൂക്ഷിച്ചു • ലൈബ്രറി തിരിച്ചെടുത്തു — നിർത്തിയ പേജിൽ നിന്ന് തുടരാം":
+    "✓ Saved on this device • library restored — resume where you stopped");
+  $("resumeBtn").onclick=function(){
+    switchTo(currentId);
+    $("viewerWrap").scrollIntoView({behavior:"smooth",block:"center"});
+    toast(uiLang==="ml"?"നിർത്തിയിടത്ത് നിന്ന് തുടരുന്നു ▶":"Resumed where you stopped ▶");
+  };
+  /* Draft backup file: export / import the whole library as JSON
+     (page images included; the original PDF file itself is not). */
+  $("backupBtn").onclick=function(){
+    var json=JSON.stringify(serializeLibraryData(true,true));
+    var name="assignment-checker-backup-"+new Date().toISOString().slice(0,10)+".json";
+    downloadBlob(new Blob([json],{type:"application/json"}),name);
+    toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ ഡൗൺലോഡ് ചെയ്തു ✓":"Backup file downloaded ✓");
+  };
+  var pendingImport=null;
+  $("restoreBtn").onclick=function(){
+    if(pendingImport){
+      var data=pendingImport;pendingImport=null;
+      this.innerHTML="⬆ <span>"+esc(t("restoreDrafts"))+"</span>";
+      if(applySaved(data)){
+        lastSavedJson="";syncDetails();setWriteLang(qcLang);renderAll();saveNow();
+        toast(uiLang==="ml"?"ബാക്കപ്പ് തിരിച്ചെടുത്തു ✓":"Backup restored ✓");
+      }else toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ ശരിയല്ല":"That backup file is not valid");
+      return;
+    }
+    $("backupInput").click();
+  };
+  $("backupInput").addEventListener("change",function(){
+    var file=this.files&&this.files[0];this.value="";
+    if(!file)return;
+    file.text().then(function(text){
+      var data=JSON.parse(text);
+      if(!data||!Array.isArray(data.assignments)||!data.assignments.length)
+        throw new Error("invalid");
+      pendingImport=data;
+      $("restoreBtn").textContent=uiLang==="ml"?
+        "⚠ നിലവിലെ ലൈബ്രറി മാറ്റാൻ വീണ്ടും തൊടുക":"⚠ Tap again to replace current library";
+      toast(uiLang==="ml"?"ബാക്കപ്പ് തയ്യാറാണ് — ഉറപ്പാക്കാൻ Restore വീണ്ടും തൊടുക":
+        "Backup ready — tap Restore again to replace the current library");
+    }).catch(function(){
+      toast(uiLang==="ml"?"ബാക്കപ്പ് ഫയൽ വായിക്കാനായില്ല":"Could not read that backup file")});
+  });
+  /* Library search / filter */
+  $("libSearch").addEventListener("input",function(){libSearch=this.value;renderQueue()});
+  document.querySelectorAll("[data-libfilter]").forEach(function(b){b.onclick=function(){
+    libFilter=b.getAttribute("data-libfilter");renderQueue()}});
+  var clearArmed=false,clearTimer=null;
+  $("clearLibraryBtn").onclick=function(){
+    if(!clearArmed){
+      clearArmed=true;this.textContent=uiLang==="ml"?
+        "⚠ ഉറപ്പാണോ? മായ്ക്കാൻ വീണ്ടും തൊടുക":"⚠ Sure? Tap again to erase the saved library";
+      clearTimer=setTimeout(function(){clearArmed=false;
+        $("clearLibraryBtn").innerHTML="🗑 <span>"+esc(t("clearLibrary"))+"</span>"},4000);
+      return;
+    }
+    clearTimeout(clearTimer);clearArmed=false;
+    try{localStorage.removeItem(STORE_KEY)}catch(e){}
+    idbClear();
+    lastSavedJson="";assignments=[newAssignment()];currentId=assignments[0].id;
+    libFilter="all";libSearch="";$("libSearch").value="";
+    this.innerHTML="🗑 <span>"+esc(t("clearLibrary"))+"</span>";
+    switchTo(currentId);
+    setSaveStatus(uiLang==="ml"?"സൂക്ഷിച്ച ലൈബ്രറി ഈ ടാബിൽ നിന്ന് മായ്ച്ചു":"Saved library erased from this tab");
+  };
+  /* Reader controls */
+  document.querySelectorAll("[data-readmode]").forEach(function(b){b.onclick=function(){
+    readMode=b.getAttribute("data-readmode");renderReaderBar();renderPage();scheduleSave();
+    if(readMode==="scroll")toast(uiLang==="ml"?
+      "എല്ലാ പേജുകളും സ്ക്രോൾ ചെയ്യാം — തിരുത്താൻ ഒരു പേജിൽ തൊടുക":
+      "Scroll through all pages — tap a page to mark it");
+  }});
+  document.querySelectorAll("[data-readtheme]").forEach(function(b){b.onclick=function(){
+    readTheme=b.getAttribute("data-readtheme");renderReaderBar();scheduleSave()}});
+  $("zoomLockBtn").onclick=function(){
+    zoomLocked=!zoomLocked;renderReaderBar();renderThumbs();scheduleSave();
+    toast(zoomLocked?(uiLang==="ml"?"സൂം ലോക്ക് ചെയ്തു 🔒":"Zoom locked 🔒"):
+      (uiLang==="ml"?"സൂം അൺലോക്ക് ചെയ്തു 🔓":"Zoom unlocked 🔓"));
+  };
+  $("bookmarkBtn").onclick=function(){
+    var pg=curPage();if(!pg)return;
+    pg.bookmark=!pg.bookmark;renderReaderBar();renderThumbs();
+    if(readMode==="scroll")renderContinuous();
+    scheduleSave();
+    toast(pg.bookmark?(uiLang==="ml"?"പേജ് ബുക്ക്മാർക്ക് ചെയ്തു 🔖":"Page bookmarked 🔖"):
+      (uiLang==="ml"?"ബുക്ക്മാർക്ക് നീക്കി":"Bookmark removed"));
+  };
+  /* Track the page being read in continuous scroll. */
+  var scrollTick=false;
+  $("viewerWrap").addEventListener("scroll",function(){
+    if(readMode!=="scroll"||scrollTick||Date.now()<suppressScrollUntil)return;scrollTick=true;
+    requestAnimationFrame(function(){
+      scrollTick=false;
+      var wrap=$("viewerWrap"),kids=$("continuous").children,best=cur().pageIdx;
+      var centre=wrap.scrollTop+wrap.clientHeight/2,bestDist=Infinity;
+      for(var i=0;i<kids.length;i++){
+        var mid=kids[i].offsetTop+kids[i].offsetHeight/2;
+        var dist=Math.abs(mid-centre);
+        if(dist<bestDist){bestDist=dist;best=i}
+      }
+      if(best!==cur().pageIdx){cur().pageIdx=best;renderThumbs();renderReaderBar();scheduleSave()}
+    });
+  },{passive:true});
+  /* Autosave on any edit, tap or pen stroke. */
+  ["input","change","click","pointerup"].forEach(function(ev){
+    document.addEventListener(ev,function(){scheduleSave()},true);
+  });
+  window.addEventListener("beforeunload",saveNow);
+  window.addEventListener("pagehide",saveNow);
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden")saveNow()});
+  $("uiEn").onclick=function(){uiLang="en";applyI18n();renderToolbar();renderAll()};
+  $("uiMl").onclick=function(){uiLang="ml";applyI18n();renderToolbar();renderAll()};
+  $("newBtn").onclick=function(){
+    var a=newAssignment();assignments.push(a);switchTo(a.id);
+    toast(uiLang==="ml"?"പുതിയ അസൈൻമെന്റ് ചേർത്തു":"New assignment added");
+    $("fStudent").focus();
+  };
+  $("deleteAssignBtn").onclick=function(){
+    if(assignments.length===1){assignments=[newAssignment()];currentId=assignments[0].id}
+    else{assignments=assignments.filter(function(a){return a.id!==currentId});currentId=assignments[0].id}
+    switchTo(currentId);
+  };
+  $("exportBtn").onclick=exportPdf;
+  $("shareBtn").onclick=sharePdf;
+  $("pickBtn").onclick=function(){$("fileInput").click()};
+  $("fileInput").addEventListener("change",function(){handleFiles(this.files);this.value=""});
+  $("blankBtn").onclick=addBlankPage;
+  var drop=$("drop");
+  ["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){
+    e.preventDefault();drop.classList.add("drag")})});
+  ["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){
+    e.preventDefault();drop.classList.remove("drag")})});
+  drop.addEventListener("drop",function(e){handleFiles(e.dataTransfer.files)});
+  document.querySelectorAll("#tabs .tab").forEach(function(b){b.onclick=function(){
+    showTab(b.getAttribute("data-tab"))}});
+  $("prevPage").onclick=function(){goToPage(cur().pageIdx-1)};
+  $("nextPage").onclick=function(){goToPage(cur().pageIdx+1)};
+  $("zoomIn").onclick=function(){if(zoomLocked)return;zoom=Math.min(2.5,zoom+0.25);renderPage();scheduleSave()};
+  $("zoomOut").onclick=function(){if(zoomLocked)return;zoom=Math.max(0.5,zoom-0.25);renderPage();scheduleSave()};
+  $("rotateBtn").onclick=rotatePage;
+  $("delPageBtn").onclick=function(){
+    var a=cur();if(!a.pages.length)return;
+    a.pages.splice(a.pageIdx,1);
+    a.pageIdx=Math.max(0,Math.min(a.pageIdx,a.pages.length-1));
+    renderAll();
+  };
+  $("addQ").onclick=function(){
+    cur().qmarks.push({label:"Q"+(cur().qmarks.length+1),got:"",max:10});renderQmarks()};
+  $("addRef").onclick=function(){
+    cur().references.push({ref:"",exists:"unchecked",wording:"unchecked",context:"unchecked",note:""});
+    renderRefs();
+    var inputs=$("refList").querySelectorAll("[data-ref-name]");
+    if(inputs.length)inputs[inputs.length-1].focus();
+  };
+  $("copySummary").onclick=function(){
+    var txt=summaryText(true);
+    function done(){toast(uiLang==="ml"?"പകർത്തി ✓":"Copied ✓")}
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(done,function(){fallback()});
+    else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
+      ta.select();try{document.execCommand("copy");done()}catch(e){toast(txt.slice(0,80)+"…")}
+      ta.remove();
+    }
+  };
+  var resizeTimer=null;
+  window.addEventListener("resize",function(){
+    clearTimeout(resizeTimer);resizeTimer=setTimeout(renderPage,180)});
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
+else init();
+})();
+</script>
+<script>
+/* Android APK adapter: routes the web app's AssignmentCheckerNative
+   save/share hook through the native AndroidBridge chunked transfer,
+   so Export saves to Download/AssignmentChecker and Share opens the
+   Android share sheet (WhatsApp/email). No-op in a normal browser. */
+(function(){
+  if(!window.AndroidBridge||!AndroidBridge.isAndroidApp||!AndroidBridge.isAndroidApp())return;
+  function send(name,b64,mime,action){
+    var id=AndroidBridge.beginFile(name,mime||"application/octet-stream");
+    if(!id)throw new Error("native export failed to start");
+    var CH=262144; /* multiple of 4 so each base64 chunk decodes cleanly */
+    for(var i=0;i<b64.length;i+=CH){
+      var r=JSON.parse(AndroidBridge.appendChunk(id,b64.slice(i,i+CH)));
+      if(!r.ok){AndroidBridge.abortFile(id);throw new Error(r.detail||"native export failed");}
+    }
+    var res=JSON.parse(AndroidBridge.finishFile(id,action,"Corrected assignment"));
+    if(!res.ok)throw new Error(res.detail||"native export failed");
+    return res;
+  }
+  window.AssignmentCheckerNative={
+    saveFile:function(name,b64,mime){return send(name,b64,mime,"save");},
+    shareFile:function(name,b64,mime){return send(name,b64,mime,"share");}
+  };
+  document.addEventListener("DOMContentLoaded",function(){
+    var f=document.querySelector("footer");
+    if(!f)return;
+    var b=document.createElement("button");
+    b.type="button";b.className="btn small";b.style.marginTop="10px";
+    b.textContent="\u27f3 Check for app updates";
+    b.onclick=function(){if(AndroidBridge.checkForUpdates)AndroidBridge.checkForUpdates(true);};
+    f.appendChild(document.createElement("br"));
+    f.appendChild(b);
+    var v=document.createElement("div");
+    v.style.marginTop="6px";
+    v.textContent="Assignment Checker Android v"+AndroidBridge.getAppVersion();
+    f.appendChild(v);
+  });
+})();
+</script>
+</body>
+</html>

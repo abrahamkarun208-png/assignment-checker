@@ -1,0 +1,108 @@
+# Assignment Checker — Android app
+
+Android app for a college tutor checking mostly handwritten biblical
+assignments (English/Malayalam) on a Samsung Galaxy Tab A9+ (no stylus).
+She reads/checks in between times, so the app must close/exit and resume
+without losing comments, marks or drafts — that is why this is an APK
+with app-private storage instead of a browser tab / PWA.
+
+**Latest release:** https://github.com/abrahamkarun208-png/assignment-checker/releases/latest
+
+## Install (tutor's Tab A9+)
+
+1. Download `assignment-checker-v1.0.0.apk` from the release link above.
+2. Open the downloaded APK. Android will ask permission to install apps
+   from this source (browser/Files) — allow it for this install.
+3. Tap **Install**. The app appears as **Assignment Checker**.
+4. Open it, upload a student PDF from Files/WhatsApp downloads, and mark
+   with tick/cross, highlight, and pinned comments.
+5. **Export corrected PDF** saves to `Download/AssignmentChecker/`;
+   **Share corrected PDF** opens the Android share sheet (WhatsApp/email).
+
+### Gboard handwriting comments (Malayalam / English)
+
+Preferred comment entry: write by hand on Google Keyboard, it converts
+to typed Malayalam or English text. One-time setup on the tab:
+
+1. Install/update **Gboard** from Play Store; set it as default keyboard:
+   Settings → General management → Keyboard list and default →
+   Default keyboard → Gboard.
+2. Gboard settings (gear icon) → **Languages → Add keyboard → Malayalam**
+   → choose **Handwriting** layout → Done. Repeat for **English
+   Handwriting**.
+3. In Assignment Checker, pin a comment and tap the comment box. Touch
+   and hold the globe key to pick Malayalam or English handwriting, then
+   write words with a finger on the blank keyboard area. Tap Space
+   between words if needed, check the converted text, save the comment.
+
+## Data-preservation rules (important)
+
+- Closing/exiting the app is safe. Reopen and resume where she stopped;
+  library, drafts, comments, marks, rubric and bookmarks autosave in
+  app-private storage on the tablet.
+- Updates install **over** the existing app (in-app update prompt or a
+  newer APK). Never uninstall first — uninstalling deletes all saved
+  assignments/comments in the app.
+- Never use Settings → Apps → Assignment Checker → Storage →
+  **Clear data**: that erases drafts. (Clear cache alone is safe.)
+- Student PDFs and comments stay on the tablet; nothing is uploaded.
+  Only Malayalam/English verse lookup and the update check use internet.
+- The exported/shared corrected PDF is the permanent copy for students.
+  Draft backup export/import (file) is in the app for tablet changes.
+
+## Updates
+
+The app checks GitHub Releases at most once a day on launch, and via
+**Check for app updates** in the app footer. If a newer version exists
+it prompts, downloads the APK, and hands it to the Android installer.
+Installing over the current app preserves all data. Offline/no-update
+checks stay silent. This uses the `REQUEST_INSTALL_PACKAGES`
+permission; Android still asks the tutor to confirm each install.
+
+## What's inside
+
+- Package id: `in.assignmentchecker.app` (must stay stable forever)
+- Version: `1.0.0` (versionCode 2). Min SDK 26, target SDK 34.
+- Plain Java + WebView shell, no Gradle. The web app is bundled in
+  `assets/` and served from the synthetic origin
+  `https://assignmentchecker.local/` so IndexedDB/localStorage and the
+  pdf.js worker work offline like in Chrome.
+- pdf.js, jsPDF and fonts are vendored in `assets/vendor/` and
+  `assets/fonts/` — PDF open/mark/export/comment workflow needs no
+  internet. Verse lookup is online with a graceful offline message.
+  See `THIRD_PARTY_NOTICES.md`.
+- Export/share go through the native `window.AndroidBridge` chunked
+  transfer: save to `Download/AssignmentChecker/` (MediaStore) or share
+  via Android share sheet with a read-only content URI.
+- Permissions: `INTERNET` + `ACCESS_NETWORK_STATE` (verse lookup,
+  update check), `REQUEST_INSTALL_PACKAGES` (in-app updates). No
+  storage permission; the system file picker grants per-file access.
+- `allowBackup=false`: drafts are not copied to cloud backup.
+- Moon+ Reader Pro feature-parity plan: see `ROADMAP.md`.
+
+## Build
+
+Toolchain: `~/workspace/.android-build` (JDK 17 + Android SDK), same
+pattern as `android-expense-tracker/build.sh`.
+
+```bash
+cd ~/workspace/android-assignment-checker
+./build.sh            # debug-signed APK for testing
+RELEASE=1 ./build.sh  # release-signed APK for the tutor / GitHub
+# Output: build/assignment-checker.apk
+```
+
+Signing keys live **outside** this repo in `~/.assignment-checker-keys/`
+(`release.keystore` + `release.keystore.pass`, chmod 600) and must
+never be committed. Losing the release key ends updateability without
+data loss, so back it up somewhere safe and private.
+
+## Release process
+
+1. Bump `versionName`/`versionCode` in `AndroidManifest.xml`.
+2. `RELEASE=1 ./build.sh` and verify `BUILD_OK` + `apksigner verify`.
+3. Commit and push to `main`.
+4. Create a GitHub Release `vX.Y.Z` with the APK asset named
+   `assignment-checker-vX.Y.Z.apk`. The in-app updater reads
+   `releases/latest`, so the newest release must carry the APK asset.
+5. Never uninstall on the tutor's tab to test an update; install over.

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="in.assignmentchecker.app"
+    android:versionCode="2"
+    android:versionName="1.0.0">
+
+    <!-- INTERNET: Malayalam/English verse lookup and any online reference
+         data in the bundled web app. Student assignment PDFs and comments
+         stay in app-private storage on the tablet; they are not uploaded. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- In-app update: download the new APK from GitHub Releases and hand
+         it to the system installer. Installing over the existing app
+         preserves all saved assignments/comments. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <application
+        android:label="Assignment Checker"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/AppTheme"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Serves exported corrected PDFs from app cache to the Android
+             share sheet (WhatsApp/email). Not exported; access is granted
+             per-share via FLAG_GRANT_READ_URI_PERMISSION. -->
+        <provider
+            android:name=".ShareFileProvider"
+            android:authorities="in.assignmentchecker.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>
