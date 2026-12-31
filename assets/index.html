@@ -515,6 +515,29 @@ body:not([data-view="home"]) #homeBar{display:none}
 .bookcard.eval-done{border-color:var(--green)}
 .bookcard.eval-done .progressline i{background:var(--green)}
 .pill.checked{font-size:12.5px;padding:3px 10px}
+/* auto-picked student name + linked Drive folder */
+.autohint{margin:7px 2px 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.autohint b{color:var(--green)}
+#driveRow{margin:-6px 0 18px}
+.drivebtn{width:100%;min-height:58px;border-radius:15px;border:1.5px solid var(--line);
+ background:var(--panel);color:var(--ink);font-size:17px;font-weight:800;padding:12px 16px;
+ box-shadow:var(--shadow);text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.drivebtn:disabled{opacity:.62;box-shadow:none}
+.drivehint{margin:8px 4px 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.drivesmallrow{display:flex;gap:9px;margin-top:9px}
+.drivesmallrow .btn{flex:1;min-height:48px;border-radius:12px;font-size:15px}
+.drivefile{width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+ border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+ border-radius:14px;padding:14px 15px;margin:0 0 10px;min-height:64px}
+.drivefile .dfmain{flex:1;min-width:0}
+.drivefile .dfname{display:block;font-weight:800;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.drivefile .dfmeta{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
+.drivefile .dficon{font-size:25px;flex:none}
+.pill.imported{background:var(--green-soft,#dcfce7);color:var(--green);white-space:nowrap}
+.driveempty{text-align:center;color:var(--muted);padding:34px 14px;font-size:16px;line-height:1.55}
+.driveempty .big{display:block;font-size:44px;margin-bottom:9px}
+.drivesheetbtns{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.drivesheetbtns .btn{flex:1;min-height:52px;border-radius:12px;font-size:15.5px}
 </style>
 </head>
 <body data-view="home">
@@ -526,6 +549,7 @@ body:not([data-view="home"]) #homeBar{display:none}
 
 <main id="homeView">
   <button class="addbig" id="newBtn" type="button">＋ <span data-i18n="newAssignment">Add assignment</span></button>
+  <div id="driveRow" aria-label="Google Drive folder"></div>
   <div class="shelf" id="queue"></div>
 </main>
 
@@ -581,6 +605,7 @@ body:not([data-view="home"]) #homeBar{display:none}
   <div class="detailcard">
     <label class="f" for="fStudent" data-i18n="student">Student name</label>
     <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
+    <p class="autohint" id="studentAutoHint" role="status" hidden></p>
     <div class="row">
       <div><label class="f" for="fCourse" data-i18n="course">Class / course</label>
       <input type="text" id="fCourse" autocomplete="off" placeholder="B.Th. II"></div>
@@ -729,6 +754,11 @@ body:not([data-view="home"]) #homeBar{display:none}
     </div>
     <div class="notice warn" data-i18n="sessionNote">Autosaved on this tab only.</div>
   </div>
+</section>
+
+<section class="sheet" id="driveSheet" role="dialog" aria-label="Linked Drive folder">
+  <div class="sheethead"><h2 id="driveSheetTitle">📁 Drive folder</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody" id="driveSheetBody"></div>
 </section>
 
 <section class="sheet" id="commentsSheet" role="dialog" aria-label="Comments">
@@ -984,6 +1014,7 @@ function newAssignment(){
     lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",marksGot:"",marksTotal:"",
     pages:[],pageIdx:0,updatedAt:Date.now(),rubric:rubric,qmarks:[],feedback:"",references:[],
     pdfName:"",pdfBlob:null,importId:"",fingerprint:"",fileFingerprints:[],
+    studentAutoSource:"",sourceId:"",sourceIds:[],
     ai:{checks:{},level:"",evidence:"",include:false}};
 }
 var assignments=[newAssignment()],currentId=assignments[0].id;
@@ -1037,6 +1068,9 @@ function serializeLibraryData(withImages,forBackup){
         title:a.title,lang:a.lang,status:a.status,translation:a.translation,marksGot:a.marksGot||"",marksTotal:a.marksTotal||"",
         translationOther:a.translationOther,pageIdx:a.pageIdx,updatedAt:a.updatedAt||0,
         pdfName:a.pdfName||"",importId:a.importId||"",
+        studentAutoSource:a.studentAutoSource||"",
+        sourceId:a.sourceId||"",
+        sourceIds:Array.isArray(a.sourceIds)?a.sourceIds.map(String):[],
         fingerprint:a.fingerprint||"",
         fileFingerprints:Array.isArray(a.fileFingerprints)?a.fileFingerprints:[],
         rubric:a.rubric,qmarks:a.qmarks,feedback:a.feedback,references:a.references,ai:a.ai,
@@ -1146,6 +1180,14 @@ function applySaved(data){
      "feedback","pdfName","marksGot","marksTotal"].forEach(function(k){
       if(typeof a[k]==="string")base[k]=a[k]});
     base.importId=typeof a.importId==="string"?a.importId:"";
+    base.studentAutoSource=["filename","pdf","firstpage"].indexOf(a.studentAutoSource)>=0?
+      a.studentAutoSource:"";
+    if(!base.student)base.studentAutoSource="";
+    base.sourceId=typeof a.sourceId==="string"?a.sourceId:"";
+    base.sourceIds=(Array.isArray(a.sourceIds)?a.sourceIds:[])
+      .map(String).filter(Boolean);
+    if(base.sourceId&&base.sourceIds.indexOf(base.sourceId)<0)
+      base.sourceIds.push(base.sourceId);
     base.fingerprint=typeof a.fingerprint==="string"?a.fingerprint:"";
     base.fileFingerprints=(Array.isArray(a.fileFingerprints)?a.fileFingerprints:[])
       .filter(function(f){return f&&(f.sha||f.fnv)})
@@ -1390,7 +1432,7 @@ function syncDetails(){
   $("fStatus").value=a.status;$("fTrans").value=a.translation;$("fTransOther").value=a.translationOther;
   $("transOtherWrap").style.display=a.translation.indexOf("Other")===0?"block":"none";
   $("feedback").value=a.feedback;$("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
-  renderEvalDone();
+  renderEvalDone();renderStudentAutoHint();
 }
 function bindDetails(){
   var map={fStudent:"student",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
@@ -1399,6 +1441,8 @@ function bindDetails(){
   Object.keys(map).forEach(function(id){
     $(id).addEventListener("input",function(){
       cur()[map[id]]=$(id).value;
+      /* Tutor editing the name by hand clears the auto-filled hint. */
+      if(id==="fStudent"){cur().studentAutoSource="";renderStudentAutoHint()}
       if(id==="fTrans")$("transOtherWrap").style.display=$(id).value.indexOf("Other")===0?"block":"none";
       if(id==="fLang"){setWriteLang($(id).value)}
       if(id==="fStatus"){renderEvalDone();if(onCommentsPage())renderCommentsPage()}
@@ -1420,6 +1464,608 @@ function switchTo(id,targetView){
 }
 function renderAll(){renderQueue();updateReaderHead();renderReaderBar();renderThumbs();renderPage();renderQuick();renderComments();
   renderRubric();renderQmarks();renderRefs();renderAI()}
+
+/* ---------------- auto-pick student name ----------------
+   On every import (file picker, drag/drop, native share/email,
+   linked Drive folder) try, in order: file name, PDF metadata,
+   typed first-page text. Only fill blanks — a name the tutor
+   typed is never overwritten. A handwritten scanned PDF has no
+   text layer, so nothing is invented for it: the field stays
+   blank for the tutor. */
+var NON_NAME_WORDS={};
+("assignment assignments essay paper project exam exams test quiz notes note study studies "+
+"introduction survey ministry preaching worship liturgy greek hebrew exegesis sermon sermons "+
+"research thesis dissertation unit module semester class course subject topic question questions "+
+"answer answers final midterm internal external evaluation valuation corrected copy scan scanned "+
+"document documents file files pdf image images photo photos whatsapp img dsc screenshot download "+
+"untitled the a an of in on for and to with by from at as is are was were be been into through "+
+"christology pneumatology soteriology ecclesiology eschatology hermeneutics homiletics missiology "+
+"theology theological bible biblical old new testament church history historical pastoral counselling "+
+"counseling ethics ethical apologetics doctrine doctrines dogmatics gospel gospels parable parables "+
+"miracles miracle kingdom salvation redemption atonement resurrection incarnation trinity "+
+"holy spirit god jesus christ lord saviour savior prophet prophets prophecy psalm psalms proverb "+
+"proverbs wisdom literature poetry narrative epistle epistles letter letters revelation apocalyptic "+
+"genesis exodus leviticus numbers deuteronomy judges kings chronicles "+
+"nehemiah job ecclesiastes song lamentations hosea amos "+
+"obadiah nahum habakkuk zephaniah haggai zechariah acts "+
+"romans corinthians galatians ephesians philippians colossians thessalonians titus philemon "+
+"hebrews college seminary university institute institution school department faculty "+
+"kerala india indian submitted submission presented prepared written name student students roll register "+
+"registration admission date day month year january february march april may june july august september "+
+"october november december jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday "+
+"thursday friday saturday sunday bth mth mdiv bd ma ba bsc msc phd dmin diploma degree certificate "+
+"amazing wonderful great good personal application reflection interpretation context structure presentation "+
+"language content conclusion conclusions chapter chapters section sections part parts volume book books "+
+"author authors editor editors publisher press edition revised standard version translation "+
+"അസൈൻമെന്റ് വിഷയം പേര് വിദ്യാർത്ഥി വിദ്യാർത്ഥിയുടെ ക്ലാസ് പരീക്ഷ ചോദ്യം ഉത്തരം ബൈബിൾ സഭ "+
+"ദൈവം യേശു ക്രിസ്തു പരിശുദ്ധാത്മാവ് സുവിശേഷം പുതിയ പഴയ നിയമം ചരിത്രം").split(/\s+/)
+ .forEach(function(w){NON_NAME_WORDS[w]=true});
+var HONORIFICS={mr:true,mrs:true,ms:true,dr:true,rev:true,fr:true,pastor:true,sr:true,br:true,prof:true};
+function cleanFileBase(name){
+  var base=String(name||"").split(/[\\/]/).pop()
+    .replace(/\.[a-z0-9]{2,5}$/i,"")
+    .replace(/[_+]+/g," ")
+    .replace(/\b(roll|reg|registration|adm|admission)\s*(no|number|#)?\s*[:#-]?\s*\d+\b/gi," ")
+    .replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g," ")
+    .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g," ")
+    .replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{4}\b/gi," ")
+    .replace(/\s+/g," ").trim();
+  var prev;
+  do{prev=base;
+    base=base.replace(/[\s\-–—|:]*\(\d+\)\s*$/,"")
+      .replace(/[\s\-–—|:]+copy(\s+\d+)?\s*$/i,"")
+      .replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g,"").trim();
+  }while(base!==prev);
+  return base;
+}
+function isGenericBase(base){
+  return /^(assignment|document|scan|scanned|file|untitled|download|downloads|pdf|image|photo|picture)[\s_-]*\d*$/i.test(base)||
+    /^(img|dsc|pxl|mvimg|screenshot|screen\s*shot)[\s_-]*\d*$/i.test(base)||
+    /^whatsapp\s*(image|document|video|audio)?(\s+at)?[\s\d.:-]*$/i.test(base)||
+    /^\d+$/.test(base);
+}
+function formatPersonTokens(tokens){
+  return tokens.map(function(tok){
+    if(/^[A-Za-z]\.?$/.test(tok))return tok.charAt(0).toUpperCase()+".";
+    if(tok===tok.toLowerCase()||tok===tok.toUpperCase())
+      return tok.split("-").map(function(part){
+        return part?part.charAt(0).toUpperCase()+part.slice(1).toLowerCase():part;
+      }).join("-");
+    return tok;
+  }).join(" ");
+}
+/* Returns formatted name or "" — strict: 1-4 letter tokens, none of
+   them a subject/generic/stop word, no digits. */
+function personNameFrom(str,allowSingle){
+  var s=String(str||"").replace(/\s+/g," ").trim()
+    .replace(/^[\s\-–—|:,]+|[\s\-–—|:,]+$/g,"");
+  if(!s||/\d/.test(s))return "";
+  var tokens=s.split(" ");
+  while(tokens.length&&HONORIFICS[tokens[0].toLowerCase().replace(/\.$/,"")])
+    tokens=tokens.slice(1);
+  if(!tokens.length||tokens.length>4)return "";
+  if(tokens.length===1&&!allowSingle)return "";
+  for(var i=0;i<tokens.length;i++){
+    var tok=tokens[i];
+    if(!/^[A-Za-z\u0D00-\u0D7F][A-Za-z\u0D00-\u0D7F.'-]*$/.test(tok))return "";
+    var bare=tok.toLowerCase().replace(/\.$/,"");
+    if(NON_NAME_WORDS[bare])return "";
+    if(bare.length<2&&tokens.length<2)return "";
+  }
+  return formatPersonTokens(tokens);
+}
+function cleanGuessTitle(str,student){
+  var title=String(str||"").replace(/\s+/g," ").trim()
+    .replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g,"");
+  if(!title||isGenericBase(title))return "";
+  if(student&&title.toLowerCase()===student.toLowerCase())return "";
+  return title;
+}
+function isSubjectish(str){
+  var tokens=String(str||"").toLowerCase().split(/[^a-z\u0D00-\u0D7F]+/).filter(Boolean);
+  if(/\d/.test(str))return true;
+  return tokens.some(function(tok){return NON_NAME_WORDS[tok]});
+}
+function guessFromFilename(name){
+  var base=cleanFileBase(name);
+  if(!base||isGenericBase(base))return{};
+  var parts=base.split(/\s+[-–—|:]\s+/).map(function(p){return p.trim()}).filter(Boolean);
+  if(parts.length>=2){
+    var left=parts[0],rest=parts.slice(1).join(" - ");
+    /* Strip a leading/trailing roll number from the name side. */
+    var leftClean=left.replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
+    var who=personNameFrom(leftClean,true);
+    if(who&&(leftClean.split(/\s+/).length>=2||isSubjectish(rest)))
+      return{student:who,title:cleanGuessTitle(rest,who)};
+    if(parts.length===2){
+      var rightClean=parts[1].replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
+      var whoRight=personNameFrom(rightClean,false);
+      /* Reversed "Luke 15 - Anu Thomas" / "Christology - Anu Thomas":
+         only when the left side is clearly a title/subject. */
+      if(whoRight&&isSubjectish(left))
+        return{student:whoRight,title:cleanGuessTitle(left,whoRight)};
+    }
+    return{title:cleanGuessTitle(base,"")};
+  }
+  var tokens=base.split(/\s+/);
+  while(tokens.length&&/^\d+$/.test(tokens[0]))tokens=tokens.slice(1);
+  if(!tokens.length)return{};
+  /* "Anu Thomas assignment" — drop generic suffix words first. */
+  var core=tokens.slice();
+  while(core.length>1&&/^(assignment|essay|paper|project|exam|test|notes?)$/i
+      .test(core[core.length-1]))core=core.slice(0,-1);
+  if(core.length<tokens.length){
+    var whoSuffix=personNameFrom(core.join(" "),true);
+    if(whoSuffix)return{student:whoSuffix,title:""};
+    /* e.g. "Anu Thomas New Testament Assignment": fall through to
+       the subject-boundary scan below. */
+  }
+  if(/^(assignment|essay|paper|project)$/i.test(tokens[0])&&tokens.length>1){
+    var whoAfter=personNameFrom(tokens.slice(1).join(" "),false);
+    if(whoAfter)return{student:whoAfter,title:""};
+  }
+  var boundary=-1;
+  for(var i=0;i<tokens.length;i++){
+    var bare=tokens[i].toLowerCase().replace(/\.$/,"");
+    if(/\d/.test(tokens[i])||NON_NAME_WORDS[bare]){boundary=i;break}
+  }
+  if(boundary===0)return{title:cleanGuessTitle(base,"")};
+  if(boundary>0){
+    if(boundary>4)return{title:cleanGuessTitle(base,"")};
+    var prefix=tokens.slice(0,boundary).join(" ");
+    var whoPrefix=personNameFrom(prefix,true);
+    var restTitle=tokens.slice(boundary).join(" ");
+    if(whoPrefix&&(boundary>=2||(isSubjectish(restTitle)&&!/^\d/.test(restTitle))))
+      return{student:whoPrefix,title:cleanGuessTitle(restTitle,whoPrefix)};
+    return{title:cleanGuessTitle(base,"")};
+  }
+  /* No subject word at all: 2-4 tokens is a name, 1 token or a long
+     phrase stays a title (not confident enough to call a student). */
+  if(tokens.length>=2&&tokens.length<=4){
+    var whoAll=personNameFrom(base,true);
+    if(whoAll)return{student:whoAll,title:""};
+  }
+  return{title:cleanGuessTitle(base,"")};
+}
+function applyAutoGuess(a,guess,source){
+  if(!a||!guess)return false;
+  var changed=false;
+  if(guess.student&&!String(a.student||"").trim()){
+    a.student=guess.student;a.studentAutoSource=source||"filename";changed=true;
+  }
+  if(guess.title&&!String(a.title||"").trim()&&
+     guess.title.toLowerCase()!==String(a.student||"").toLowerCase()){
+    a.title=guess.title;changed=true;
+  }
+  if(guess.subject&&!String(a.subject||"").trim()){a.subject=guess.subject;changed=true}
+  if(guess.course&&!String(a.course||"").trim()){a.course=guess.course;changed=true}
+  return changed;
+}
+function renderStudentAutoHint(){
+  var el=$("studentAutoHint");if(!el)return;
+  var a=cur();
+  if(!a||!a.student||!a.studentAutoSource){el.hidden=true;el.textContent="";return}
+  var en={filename:"Auto-filled from file name — please check",
+    pdf:"Auto-filled from PDF details — please check",
+    firstpage:"Auto-filled from first page — please check"}[a.studentAutoSource];
+  var ml={filename:"ഫയൽ പേരിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക",
+    pdf:"PDF വിവരങ്ങളിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക",
+    firstpage:"ആദ്യ പേജിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക"}[a.studentAutoSource];
+  if(!en){el.hidden=true;return}
+  el.hidden=false;
+  el.textContent="✨ "+(uiLang==="ml"?ml+" · "+en:en+" · "+ml);
+}
+function refreshAfterAutoFill(a){
+  if(a&&cur()&&a.id===cur().id){syncDetails();renderQueue();updateReaderHead()}
+  scheduleSave();
+}
+/* PDF metadata author/title — only when clearly person-like. */
+function guessFromPdfMetadata(info){
+  if(!info)return{};
+  var author=String(info.Author||info.author||"").trim();
+  if(author&&!/(microsoft|adobe|scanner|camscanner|whatsapp|unknown|user|admin|windows|iphone|android|samsung|google|docs|word|creator|producer)/i.test(author)){
+    var candidate=author;
+    if(candidate.indexOf("@")>0)
+      candidate=candidate.split("@")[0].replace(/[._-]+/g," ");
+    else if(candidate.indexOf(",")>0){
+      var bits=candidate.split(",").map(function(x){return x.trim()}).filter(Boolean);
+      if(bits.length===2)candidate=bits[1]+" "+bits[0];
+    }
+    var who=personNameFrom(candidate,false);
+    if(who)return{student:who};
+  }
+  var title=String(info.Title||info.title||"").trim();
+  if(title&&!isGenericBase(cleanFileBase(title))){
+    var guess=guessFromFilename(title);
+    if(guess.student||guess.title)return guess;
+  }
+  return{};
+}
+/* Typed first-page text: labelled lines first, then a prominent
+   name-like line near the top. Lines may be strings or {text}. */
+function extractFromTextLines(lines){
+  var texts=(lines||[]).map(function(l){
+    return String(typeof l==="string"?l:(l&&l.text)||"").replace(/\s+/g," ").trim();
+  }).filter(Boolean);
+  var out={};
+  var nameLabel=/^(student\s*name|name\s*of\s*(the\s+)?student|submitted\s+by|prepared\s+by|written\s+by|student|name|വിദ്യാർത്ഥിയുടെ\s*പേര്|പേര്|വിദ്യാർത്ഥി)\s*[:\-–—]\s*(.+)$/i;
+  var nameLabelOnly=/^(student\s*name|name\s*of\s*(the\s+)?student|submitted\s+by|prepared\s+by|written\s+by|student|name|വിദ്യാർത്ഥിയുടെ\s*പേര്|പേര്|വിദ്യാർത്ഥി)\s*[:\-–—]?\s*$/i;
+  var subjectLabel=/^(subject|വിഷയം)\s*[:\-–—]\s*(.+)$/i;
+  var courseLabel=/^(class|course|ക്ലാസ്)\s*[:\-–—]\s*(.+)$/i;
+  function cleanValue(v){
+    return String(v||"").split(",")[0]
+      .split(/\b(roll|class|course|subject|date)\b/i)[0]
+      .replace(/\s+\d+\s*$/,"").trim();
+  }
+  for(var i=0;i<Math.min(texts.length,20);i++){
+    var line=texts[i],m;
+    if(!out.student&&(m=line.match(nameLabel))){
+      var who=personNameFrom(cleanValue(m[m.length-1]),true);
+      if(who)out.student=who;
+    }else if(!out.student&&nameLabelOnly.test(line)&&texts[i+1]){
+      var whoNext=personNameFrom(cleanValue(texts[i+1]),true);
+      if(whoNext)out.student=whoNext;
+    }
+    if(!out.subject&&(m=line.match(subjectLabel)))
+      out.subject=cleanValue(m[m.length-1]).slice(0,80);
+    if(!out.course&&(m=line.match(courseLabel)))
+      out.course=cleanValue(m[m.length-1]).slice(0,60);
+  }
+  if(!out.student){
+    for(var j=0;j<Math.min(texts.length,8);j++){
+      var cand=texts[j];
+      if(cand.indexOf(":")>=0||/\d/.test(cand))continue;
+      var whoLine=personNameFrom(cand,false);
+      if(whoLine){out.student=whoLine;break}
+    }
+  }
+  if(out.subject&&isGenericBase(out.subject))delete out.subject;
+  return out;
+}
+function pdfTextLines(textContent){
+  var items=(textContent&&textContent.items||[]).filter(function(it){
+    return it&&String(it.str||"").trim()});
+  var rows=[];
+  items.forEach(function(it){
+    var tr=it.transform||[1,0,0,1,0,0];
+    var x=tr[4]||0,y=tr[5]||0;
+    var h=Math.hypot(tr[1]||0,tr[3]||0)||it.height||10;
+    var row=null;
+    for(var i=0;i<rows.length;i++)
+      if(Math.abs(rows[i].y-y)<=Math.max(2,h*0.55)){row=rows[i];break}
+    if(!row){row={y:y,parts:[]};rows.push(row)}
+    row.parts.push({x:x,str:String(it.str)});
+  });
+  rows.sort(function(a,b){return b.y-a.y});
+  return rows.map(function(row){
+    row.parts.sort(function(a,b){return a.x-b.x});
+    return row.parts.map(function(p){return p.str}).join(" ")
+      .replace(/\s+([:,.])/g,"$1").replace(/\s+/g," ").trim();
+  }).filter(Boolean);
+}
+/* Metadata first, then first-page text; each fills only blanks, so
+   a file-name pick (applied before loading) always wins. */
+function extractPdfDetails(pdf,a){
+  var chain=Promise.resolve();
+  if(pdf.getMetadata)chain=chain.then(function(){
+    return pdf.getMetadata().then(function(meta){
+      if(applyAutoGuess(a,guessFromPdfMetadata(meta&&meta.info),"pdf"))
+        refreshAfterAutoFill(a);
+    }).catch(function(){});
+  });
+  chain=chain.then(function(){
+    if(a.student&&a.subject)return null;
+    return pdf.getPage(1).then(function(page){
+      return page.getTextContent();
+    }).then(function(tc){
+      if(applyAutoGuess(a,extractFromTextLines(pdfTextLines(tc)),"firstpage"))
+        refreshAfterAutoFill(a);
+    }).catch(function(){});
+  });
+  return chain.catch(function(){});
+}
+
+/* ---------------- linked Google Drive folder ----------------
+   Native Android bridge contract (all methods optional-detected):
+   linkDriveFolder() / getLinkedFolder() -> JSON {linked,name,error}
+   requestLinkedFolderList() -> "assignmentchecker:linkedfolder"
+     event, detail JSON {ok,name,files:[{id,name,mimeType,size,
+     modified}],error}
+   importLinkedFile(id) -> existing native pending-import queue
+   unlinkDriveFolder(); "assignmentchecker:linkedfolderchanged"
+     event after link/unlink, detail JSON {linked,name,error}.
+   No bridge (web browser): the row explains linking needs the
+   Android app; auto-name still works here. */
+var linkedFolder={linked:false,name:"",error:""};
+var driveSheetState={status:"idle",error:"",files:[]};
+var driveListTimer=null,driveRelinkPending=false,pendingDriveImport=null;
+function driveBridge(){
+  var b=window.AndroidBridge;
+  if(b&&(typeof b.linkDriveFolder==="function"||
+         typeof b.getLinkedFolder==="function"||
+         typeof b.requestLinkedFolderList==="function"||
+         typeof b.importLinkedFile==="function"))return b;
+  return null;
+}
+function parseBridgeJson(v){
+  if(!v)return null;
+  if(typeof v==="string"){try{return JSON.parse(v)}catch(e){return null}}
+  return typeof v==="object"?v:null;
+}
+function refreshLinkedFolder(){
+  var b=driveBridge();
+  if(b&&typeof b.getLinkedFolder==="function"){
+    try{
+      var data=parseBridgeJson(b.getLinkedFolder());
+      if(data)linkedFolder={linked:!!data.linked,
+        name:String(data.name||""),error:String(data.error||"")};
+    }catch(e){linkedFolder.error=String(e&&e.message||e)}
+  }
+  renderDriveRow();
+}
+function renderDriveRow(){
+  var row=$("driveRow");if(!row)return;
+  var b=driveBridge(),ml=uiLang==="ml";
+  if(!b){
+    row.innerHTML='<button type="button" class="drivebtn" disabled>📁 '+
+      (ml?"Drive ഫോൾഡർ ലിങ്ക് ചെയ്യുക":"Link Drive folder")+'</button>'+
+      '<p class="drivehint">Linking a Drive folder works in the Android app — here use '+
+      '<b>Add assignment</b> to pick the PDF.<br>'+
+      '<span class="ml">Drive ഫോൾഡർ ലിങ്ക് ചെയ്യുന്നത് Android ആപ്പിലാണ് — ഇവിടെ PDF തിരഞ്ഞെടുക്കാൻ '+
+      '<b>അസൈൻമെന്റ് ചേർക്കുക</b> ഉപയോഗിക്കുക.</span></p>';
+    return;
+  }
+  if(linkedFolder.linked){
+    row.innerHTML='<button type="button" class="drivebtn" id="driveImportBtn">📁 '+
+      esc(linkedFolder.name||"Drive")+" — "+
+      (ml?"ലിങ്ക് ചെയ്ത ഫോൾഡറിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക":
+          "Import from linked folder")+'</button>'+
+      '<div class="drivesmallrow">'+
+      '<button type="button" class="btn" id="driveChangeBtn">'+
+        (ml?"ഫോൾഡർ മാറ്റുക":"Change folder")+'</button>'+
+      '<button type="button" class="btn" id="driveUnlinkBtn">'+
+        (ml?"ലിങ്ക് നീക്കുക":"Unlink")+'</button></div>';
+    $("driveImportBtn").onclick=openDriveSheet;
+    $("driveChangeBtn").onclick=function(){linkDriveFolderAction(false)};
+    $("driveUnlinkBtn").onclick=unlinkDriveFolderAction;
+  }else{
+    row.innerHTML='<button type="button" class="drivebtn" id="driveLinkBtn">📁 '+
+      (ml?"Drive ഫോൾഡർ ലിങ്ക് ചെയ്യുക":"Link Drive folder")+'</button>'+
+      '<p class="drivehint">'+
+      (ml?"വിദ്യാർത്ഥികളുടെ PDF-കളുള്ള Google Drive ഫോൾഡർ ഒരിക്കൽ തിരഞ്ഞെടുക്കുക — പിന്നീട് ഇവിടെ നിന്ന് നേരിട്ട് ഇറക്കുമതി ചെയ്യാം.":
+          "Pick your Google Drive folder with student PDFs once — then import straight from here.")+
+      (linkedFolder.error?'<br>⚠ '+esc(linkedFolder.error):"")+'</p>';
+    $("driveLinkBtn").onclick=function(){linkDriveFolderAction(false)};
+  }
+}
+function linkDriveFolderAction(fromSheet){
+  var b=driveBridge();if(!b)return;
+  driveRelinkPending=!!fromSheet;
+  try{b.linkDriveFolder()}
+  catch(e){toast(L("Could not open the folder picker: ",
+    "ഫോൾഡർ തിരഞ്ഞെടുക്കാൻ തുറക്കാനായില്ല: ")+(e.message||e));return}
+  setTimeout(refreshLinkedFolder,800);
+}
+function unlinkDriveFolderAction(){
+  var b=driveBridge();if(!b)return;
+  try{if(typeof b.unlinkDriveFolder==="function")b.unlinkDriveFolder()}catch(e){}
+  linkedFolder={linked:false,name:"",error:""};
+  driveSheetState={status:"idle",error:"",files:[]};
+  renderDriveRow();
+  toast(L("Drive folder unlinked","Drive ഫോൾഡർ ലിങ്ക് നീക്കി"));
+  setTimeout(refreshLinkedFolder,800);
+}
+function openDriveSheet(){
+  openSheet("driveSheet");
+  requestDriveList();
+}
+function requestDriveList(){
+  var b=driveBridge();
+  driveSheetState={status:"loading",error:"",files:[]};
+  renderDriveSheet();
+  if(!b||typeof b.requestLinkedFolderList!=="function"){
+    driveSheetState={status:"error",files:[],
+      error:L("Linked-folder import works in the Android app.",
+        "ലിങ്ക് ചെയ്ത ഫോൾഡറിൽ നിന്നുള്ള ഇറക്കുമതി Android ആപ്പിലാണ്.")};
+    renderDriveSheet();return;
+  }
+  clearTimeout(driveListTimer);
+  driveListTimer=setTimeout(function(){
+    if(driveSheetState.status==="loading"){
+      driveSheetState={status:"error",files:[],
+        error:L("The folder did not answer. Check the Drive folder permission, then refresh or relink.",
+          "ഫോൾഡർ മറുപടി നൽകിയില്ല. Drive ഫോൾഡർ അനുമതി പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ വീണ്ടും ലിങ്ക് ചെയ്യുക.")};
+      renderDriveSheet();
+    }
+  },20000);
+  try{b.requestLinkedFolderList()}
+  catch(e){
+    clearTimeout(driveListTimer);
+    driveSheetState={status:"error",files:[],error:String(e.message||e)};
+    renderDriveSheet();
+  }
+}
+function onLinkedFolderList(detail){
+  var data=parseBridgeJson(detail);
+  clearTimeout(driveListTimer);
+  if(!data||!data.ok){
+    driveSheetState={status:"error",files:[],
+      error:String((data&&data.error)||
+        L("Could not read the linked folder. Permission may have been removed — relink the folder.",
+          "ലിങ്ക് ചെയ്ത ഫോൾഡർ വായിക്കാനായില്ല. അനുമതി നീക്കിയിരിക്കാം — ഫോൾഡർ വീണ്ടും ലിങ്ക് ചെയ്യുക."))};
+    renderDriveSheet();return;
+  }
+  if(data.name)linkedFolder={linked:true,name:String(data.name),error:""};
+  var files=(Array.isArray(data.files)?data.files:[]).filter(function(f){
+    if(!f||!f.name)return false;
+    var mime=String(f.mimeType||"");
+    return mime==="application/pdf"||/^image\//.test(mime)||
+      /\.(pdf|jpe?g|png|webp|gif|heic|heif)$/i.test(f.name);
+  }).map(function(f){
+    return{id:String(f.id||""),name:String(f.name),
+      mimeType:String(f.mimeType||""),size:+f.size||0,
+      modified:f.modified};
+  });
+  files.sort(function(x,y){
+    return driveModifiedTime(y.modified)-driveModifiedTime(x.modified)});
+  driveSheetState={status:"ready",error:"",files:files};
+  renderDriveRow();renderDriveSheet();
+}
+function onLinkedFolderChanged(detail){
+  var data=parseBridgeJson(detail);
+  if(data)linkedFolder={linked:!!data.linked,
+    name:String(data.name||linkedFolder.name||""),
+    error:String(data.error||"")};
+  renderDriveRow();
+  if(linkedFolder.linked&&driveRelinkPending){
+    driveRelinkPending=false;
+    if($("driveSheet").classList.contains("open"))requestDriveList();
+  }else if(!linkedFolder.linked&&$("driveSheet").classList.contains("open")){
+    driveSheetState={status:"error",files:[],
+      error:linkedFolder.error||
+        L("No Drive folder is linked now. Link the folder again.",
+          "ഇപ്പോൾ Drive ഫോൾഡർ ലിങ്ക് ചെയ്തിട്ടില്ല. ഫോൾഡർ വീണ്ടും ലിങ്ക് ചെയ്യുക.")};
+    renderDriveSheet();
+  }
+}
+function driveModifiedTime(v){
+  if(v==null)return 0;
+  if(typeof v==="number")return v<1e12?v*1000:v;
+  var t=Date.parse(v);return isNaN(t)?0:t;
+}
+function formatDriveSize(size){
+  if(!size)return "";
+  if(size<1024)return size+" B";
+  if(size<1024*1024)return Math.round(size/1024)+" KB";
+  return (size/(1024*1024)).toFixed(1).replace(/\.0$/,"")+" MB";
+}
+function formatDriveDate(v){
+  var t=driveModifiedTime(v);if(!t)return "";
+  return new Date(t).toLocaleDateString([],{day:"numeric",month:"short",year:"numeric"});
+}
+/* Already-imported match: stored source document id first, else
+   same file name + size against the saved PDF/fingerprints. */
+function driveImportedMatch(file){
+  var found=null;
+  assignments.forEach(function(a){
+    if(found||isPristine(a))return;
+    if(file.id&&(a.sourceId===file.id||
+        (a.sourceIds||[]).indexOf(file.id)>=0)){found=a;return}
+    var nameMatch=(a.pdfName&&normName(a.pdfName)===normName(file.name))||
+      (a.fileFingerprints||[]).some(function(fp){
+        return fp.name&&normName(fp.name)===normName(file.name)});
+    if(!nameMatch)return;
+    if(!file.size){found=a;return}
+    var sizeMatch=(a.fileFingerprints||[]).some(function(fp){
+      return (+fp.size||0)===file.size});
+    if(sizeMatch)found=a;
+  });
+  return found;
+}
+function renderDriveSheet(){
+  var body=$("driveSheetBody");if(!body)return;
+  var ml=uiLang==="ml";
+  $("driveSheetTitle").textContent="📁 "+
+    (linkedFolder.name||(ml?"Drive ഫോൾഡർ":"Drive folder"));
+  var refreshBtn='<button type="button" class="btn" id="driveRefreshBtn">↻ '+
+    (ml?"വീണ്ടും വായിക്കുക":"Refresh")+'</button>';
+  if(driveSheetState.status==="loading"){
+    body.innerHTML='<div class="driveempty"><span class="big" aria-hidden="true">📁</span>'+
+      (ml?"ഫോൾഡർ വായിക്കുന്നു…":"Reading the folder…")+'</div>';
+    return;
+  }
+  if(driveSheetState.status==="error"){
+    body.innerHTML='<div class="driveempty"><span class="big" aria-hidden="true">⚠</span>'+
+      esc(driveSheetState.error)+'</div>'+
+      '<div class="drivesheetbtns">'+refreshBtn+
+      '<button type="button" class="btn primary" id="driveRelinkBtn">📁 '+
+      (ml?"ഫോൾഡർ വീണ്ടും ലിങ്ക് ചെയ്യുക":"Relink folder")+'</button></div>';
+    $("driveRefreshBtn").onclick=requestDriveList;
+    $("driveRelinkBtn").onclick=function(){linkDriveFolderAction(true)};
+    return;
+  }
+  var files=driveSheetState.files;
+  var html='<div class="drivesheetbtns" style="margin-top:0">'+refreshBtn+'</div>';
+  if(!files.length){
+    html+='<div class="driveempty"><span class="big" aria-hidden="true">📂</span>'+
+      (ml?"ഈ ഫോൾഡറിൽ ഇതുവരെ PDF / ഫോട്ടോ ഫയലുകളില്ല.<br>Drive-ൽ PDF ചേർത്ത ശേഷം വീണ്ടും വായിക്കുക.":
+          "No PDF or photo files in this folder yet.<br>Add a PDF in Drive, then tap Refresh.")+
+      '</div>';
+  }else{
+    html+='<p class="hint" style="margin:0 2px 12px">'+
+      (ml?"ഇറക്കുമതി ചെയ്യാൻ ഒരു ഫയൽ തൊടുക.":"Tap a file to import it.")+'</p>';
+    html+=files.map(function(f,i){
+      var imported=!!driveImportedMatch(f);
+      var meta=[formatDriveSize(f.size),formatDriveDate(f.modified)]
+        .filter(Boolean).join(" · ");
+      var icon=/\.pdf$/i.test(f.name)||f.mimeType==="application/pdf"?"📄":"🖼";
+      return '<button type="button" class="drivefile" data-drive-file="'+i+'">'+
+        '<span class="dficon" aria-hidden="true">'+icon+'</span>'+
+        '<span class="dfmain"><span class="dfname">'+esc(f.name)+'</span>'+
+        (meta?'<span class="dfmeta">'+esc(meta)+'</span>':"")+'</span>'+
+        (imported?'<span class="pill imported">✓ '+
+          (ml?"ഇറക്കുമതി ചെയ്തു":"Imported")+'</span>':"")+'</button>';
+    }).join("");
+  }
+  body.innerHTML=html;
+  $("driveRefreshBtn").onclick=requestDriveList;
+  body.querySelectorAll("[data-drive-file]").forEach(function(btn){
+    btn.onclick=function(){
+      onDriveFileTap(files[+btn.getAttribute("data-drive-file")])};
+  });
+}
+function onDriveFileTap(file){
+  if(!file)return;
+  var existing=driveImportedMatch(file);
+  if(!existing){doDriveImport(file);return}
+  showModal(L("Already imported","ഇതിനകം ഇറക്കുമതി ചെയ്തു"),
+    '<p>'+L("This file is already in your library. Open it, or import another copy on purpose.",
+      "ഈ ഫയൽ ഇതിനകം ലൈബ്രറിയിലുണ്ട്. അത് തുറക്കുക, അല്ലെങ്കിൽ മനഃപൂർവ്വം മറ്റൊരു പകർപ്പ് ഇറക്കുമതി ചെയ്യുക.")+
+    '</p><div class="dupinfo"><b>'+esc(assignmentName(existing))+"</b>"+
+    "<span>"+esc(assignmentMetaLine(existing))+"</span></div>",[
+    {id:"open",label:L("Open existing","ഇതിനകമുള്ളത് തുറക്കുക"),cls:"primary",focus:true},
+    {id:"again",label:L("Import again","വീണ്ടും ഇറക്കുമതി ചെയ്യുക")},
+    {id:"cancel",label:L("Cancel","റദ്ദാക്കുക")}
+  ]).then(function(choice){
+    if(choice==="open"){closeSheets();openAssignment(existing.id)}
+    else if(choice==="again")doDriveImport(file);
+  });
+}
+function doDriveImport(file){
+  var b=driveBridge();
+  if(!b||typeof b.importLinkedFile!=="function"){
+    toast(L("Linked-folder import works in the Android app.",
+      "ലിങ്ക് ചെയ്ത ഫോൾഡറിൽ നിന്നുള്ള ഇറക്കുമതി Android ആപ്പിലാണ്."));
+    return;
+  }
+  pendingDriveImport={id:file.id,name:file.name,size:file.size};
+  closeSheets();
+  toast(L("Importing from Drive folder…","Drive ഫോൾഡറിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുന്നു…"));
+  try{
+    var result=b.importLinkedFile(file.id);
+    if(result&&typeof result.catch==="function")
+      result.catch(function(e){
+        pendingDriveImport=null;
+        toast(L("Import failed: ","ഇറക്കുമതി പരാജയപ്പെട്ടു: ")+(e.message||e));
+      });
+  }catch(e){
+    pendingDriveImport=null;
+    toast(L("Import failed: ","ഇറക്കുമതി പരാജയപ്പെട്ടു: ")+(e.message||e));
+  }
+}
+/* Small test hooks (probe/unit checks; no UI effect). */
+window.__assignmentCheckerTest={
+  guessFromFilename:guessFromFilename,
+  extractFromTextLines:extractFromTextLines,
+  guessFromPdfMetadata:guessFromPdfMetadata,
+  personNameFrom:personNameFrom,
+  applyAutoGuess:applyAutoGuess,
+  renderDriveRow:renderDriveRow,
+  refreshLinkedFolder:refreshLinkedFolder,
+  openDriveSheet:openDriveSheet,
+  driveImportedMatch:driveImportedMatch
+};
+
 
 /* ---------------- upload ---------------- */
 function setProgress(frac,label){
@@ -1461,7 +2107,8 @@ function loadImageFile(file){
 function loadPdf(file){
   /* Keep the original PDF file itself in the draft (IndexedDB can
      store the Blob), alongside the rendered pages and all marking. */
-  try{cur().pdfBlob=file;cur().pdfName=file.name}catch(e){}
+  var target=cur();
+  try{target.pdfBlob=file;target.pdfName=file.name}catch(e){}
   if(!window.pdfjsLib)return Promise.reject(new Error("PDF reader could not load — check your connection and reload."));
   pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";
   return file.arrayBuffer().then(function(buf){
@@ -1481,7 +2128,9 @@ function loadPdf(file){
         });
       });
     })(n);
-    return chain;
+    /* After pages load: PDF metadata, then typed first-page text,
+       fill a still-blank student name (never overwrite). */
+    return chain.then(function(){return extractPdfDetails(pdf,target)});
   });
 }
 function handleFiles(files,opts){
@@ -1526,6 +2175,11 @@ function handleFiles(files,opts){
   });
 }
 function importFilesNow(list,fps,opts){
+  /* Auto-pick student name/title from the file name first (picker,
+     drag/drop, native share and Drive import all pass through
+     here); PDF metadata/first-page text only fill what is still
+     blank, and a tutor-typed name is never overwritten. */
+  if(list[0])applyAutoGuess(cur(),guessFromFilename(list[0].name),"filename");
   var startIdx=cur().pages.length;
   var chain=Promise.resolve(),errors=[];
   list.forEach(function(f){
@@ -1549,7 +2203,7 @@ function importFilesNow(list,fps,opts){
       a._pageHashKey="";
       cur().pageIdx=opts.keepPage?cur().pageIdx:startIdx;
       if(!opts.stayDetails)showView("reader");
-      renderAll();scheduleSave();setTimeout(saveNow,500);
+      syncDetails();renderAll();scheduleSave();setTimeout(saveNow,500);
     }
     if(!errors.length&&added)toast(uiLang==="ml"?"പേജുകൾ ചേർത്തു ✓":"Pages added ✓");
     return{ok:added&&!errors.length,added:added,errors:errors};
@@ -3364,7 +4018,8 @@ function updateSimpleLabels(){
   $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
   $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
   $("moreDeleteText").textContent=ml?"ഈ അസൈൻമെന്റ് ഇല്ലാതാക്കുക":"Delete this assignment";
-  renderEvalDone();
+  renderEvalDone();renderStudentAutoHint();renderDriveRow();
+  if($("driveSheet").classList.contains("open"))renderDriveSheet();
 }
 function updateReaderHead(){
   var a=cur();if(!a)return;
@@ -3380,7 +4035,7 @@ function showView(v){
   view=v;document.body.setAttribute("data-view",v);
   closeSheets();
   if(v==="reader"){showChrome(true);requestAnimationFrame(function(){renderPage()})}
-  if(v==="home"){renderQueue();window.scrollTo(0,0)}
+  if(v==="home"){renderQueue();refreshLinkedFolder();window.scrollTo(0,0)}
   if(v==="details"){syncDetails();updateReaderHead();window.scrollTo(0,0)}
   scheduleSave();
 }
@@ -3843,6 +4498,7 @@ function openCardMenu(id){
      returning (or resolving to) an object or JSON string:
        {id:"<unique import id>", files:[
          {name:"Anu Thomas - Luke 15.pdf", mimeType:"application/pdf",
+          sourceId:"<linked-folder document id, when from Drive>",
           dataBase64:"..."}                       // small files, OR
          {name:"...", mimeType:"application/pdf", chunkCount:12}
            + bridge.getPendingImportChunk(id,fileIndex,chunkIndex)
@@ -3873,18 +4529,7 @@ function base64ToFile(b64,name,type){
   for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
   return new File([bytes],name,{type:type||"application/octet-stream"});
 }
-function guessFromFilename(name){
-  var base=String(name||"").replace(/\.[a-z0-9]+$/i,"").replace(/[_]+/g," ").trim();
-  if(!base||/^(assignment|document|scan|scanned|file|untitled|img|image|photo|whatsapp.*|download.*)$/i.test(base)||
-     /^\d+$/.test(base))return{};
-  var parts=base.split(/\s+-\s+/);
-  if(parts.length>=2){
-    var who=parts[0].trim(),rest=parts.slice(1).join(" - ").trim();
-    if(/^[A-Za-z\u0D00-\u0D7F. ]{3,40}$/.test(who)&&who.split(/\s+/).length<=4&&rest)
-      return{student:who,title:rest};
-  }
-  return{title:base};
-}
+/* guessFromFilename lives in the auto-pick section above. */
 function resolveImportFile(meta,index,importId,bridge){
   var name=meta.name||("import-"+(index+1)+".pdf");
   var type=meta.mimeType||meta.type||(/\.pdf$/i.test(name)?"application/pdf":"");
@@ -3960,9 +4605,23 @@ function checkNativeImport(detail){
             if(assignments.indexOf(a)<0)assignments.push(a);
             currentId=a.id;
             a.importId=importId||a.importId||"";
-            var guess=guessFromFilename(files[0]&&files[0].name);
-            if(guess.student&&!a.student)a.student=guess.student;
-            if(guess.title&&!a.title)a.title=guess.title;
+            /* Linked Drive folder: keep the source document id so
+               the folder list can mark this file Imported ✓ after
+               reload. Native meta sourceId wins; the file tapped
+               in the Drive sheet is the fallback. */
+            var meta0=(data.files&&data.files[0])||{};
+            var sourceId=String(meta0.sourceId||meta0.documentId||
+              data.sourceId||
+              (pendingDriveImport&&pendingDriveImport.name===
+                (files[0]&&files[0].name)?pendingDriveImport.id:"")||"");
+            if(sourceId){
+              a.sourceId=sourceId;
+              a.sourceIds=a.sourceIds||[];
+              if(a.sourceIds.indexOf(sourceId)<0)a.sourceIds.push(sourceId);
+            }
+            pendingDriveImport=null;
+            applyAutoGuess(a,guessFromFilename(files[0]&&files[0].name),
+              "filename");
             a.status="pending";
             syncDetails();renderAll();showView("details");
             return handleFiles(files,{stayDetails:true,fingerprints:fps,
@@ -3979,6 +4638,7 @@ function checkNativeImport(detail){
           if(!dup)return doImport();
           return askDuplicate(dup,false).then(function(choice){
             if(choice==="add")return doImport();
+            pendingDriveImport=null;
             rememberImport();
             if(choice==="open")openAssignment(dup.assignment.id);
             else toast(L("Import cancelled — no copy made",
@@ -4011,6 +4671,11 @@ function initRest(restored){
     "✓ Saved on this tab • library restored");
   window.addEventListener("assignmentchecker:nativeimport",function(ev){
     checkNativeImport(ev.detail)});
+  window.addEventListener("assignmentchecker:linkedfolder",function(ev){
+    onLinkedFolderList(ev.detail)});
+  window.addEventListener("assignmentchecker:linkedfolderchanged",function(ev){
+    onLinkedFolderChanged(ev.detail)});
+  refreshLinkedFolder();
   /* Backfill fingerprints for older drafts (from the stored PDF),
      badge any duplicates already on the shelf, then check imports. */
   ensureFingerprints().then(function(changed){

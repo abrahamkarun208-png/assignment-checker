@@ -87,6 +87,31 @@ gets a softer warning. Copies already in the library are badged.
 Delete an assignment from its card's **⋮** menu (or in the reader/
 details) — it asks to confirm and offers **Undo**.
 
+Auto student name + linked Drive folder (v1.2.4): on import (file
+picker, email/WhatsApp share, linked folder) the student name is
+auto-filled on the details first page when confidently detectable —
+filename patterns (`Anu Thomas - Christology.pdf`), PDF metadata, or
+typed first-page text (`Name:` / `Student:` / പേര്:). A hint says
+"Auto-filled from file name — check"; it never overwrites a name the
+tutor typed, and handwritten scanned PDFs with no text layer are left
+blank rather than guessed. Title/subject auto-fill the same way.
+
+Linking the Google Drive folder: on the bookshelf tap **📁 Link Drive
+folder** and pick the Assignments folder (created in Google Drive) in
+Android's folder picker — no Google password or account sign-in inside
+the app; Android's Storage Access Framework grants read access to that
+one folder only, remembered across restarts. Then **Import from
+linked folder** lists its PDF/photo files (subfolders included, e.g.
+`1-Inbox`), marks already-imported files, and tapping one imports it
+through the same duplicate-warning + auto-name flow as email
+attachments. Unlink/change is beside the folder name; if access is
+revoked the app asks to link again. Honest limit: whether a Drive
+folder appears in the picker depends on the Google Drive app's folder
+provider on the Tab A9+ — if it does not, Share the PDF from Drive or
+WhatsApp to Assignment Checker instead; that path always works. The
+web version cannot persist a Drive folder, so linking is Android-app
+only there (auto-name still works on web).
+
 Evaluation done (v1.2.3): a big **✓ Evaluation done** button on the
 first details page and the final all-comments page marks the
 assignment done (autosaved, green badge on the library card,
@@ -115,7 +140,7 @@ so UI fixes ship as small APK updates through this same OTA flow.
 ## What's inside
 
 - Package id: `in.assignmentchecker.app` (must stay stable forever)
-- Version: `1.2.3` (versionCode 7). Min SDK 26, target SDK 34.
+- Version: `1.2.4` (versionCode 8). Min SDK 26, target SDK 34.
 - Plain Java + WebView shell, no Gradle. The web app is bundled in
   `assets/` and served from the synthetic origin
   `https://assignmentchecker.local/` so IndexedDB/localStorage and the

@@ -17,6 +17,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -79,6 +80,7 @@ import java.util.UUID;
 public class MainActivity extends Activity {
 
     private static final int REQ_FILE_CHOOSER = 1001;
+    private static final int REQ_LINK_FOLDER = 1002;
     private static final String LOCAL_HOST = "assignmentchecker.local";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
     private static final String UPDATE_API =
@@ -313,6 +315,22 @@ public class MainActivity extends Activity {
             }
             filePathCallback.onReceiveValue(results);
             filePathCallback = null;
+        }
+        if (requestCode == REQ_LINK_FOLDER) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri treeUri = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(treeUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                String name = queryTreeName(treeUri);
+                getSharedPreferences("linkedfolder", MODE_PRIVATE).edit()
+                        .putString("uri", treeUri.toString())
+                        .putString("name", name).apply();
+                toast("Linked folder: " + name);
+            }
+            dispatchLinkedFolderChanged();
         }
     }
 
@@ -751,6 +769,8 @@ public class MainActivity extends Activity {
         String name;
         String mimeType;
         File file;
+        /** Linked-folder document id, when imported from there. */
+        String sourceId;
     }
 
     private static class PendingImport {
@@ -805,7 +825,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                PendingImport pending = copyImportFiles(uris, intentType);
+                PendingImport pending = copyImportFiles(uris, intentType, null);
                 if (pending == null || pending.files.isEmpty()) {
                     toast("Could not read that attachment. Try Share to Assignment Checker.");
                     return;
@@ -824,7 +844,8 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private PendingImport copyImportFiles(List<Uri> uris, String intentType) {
+    private PendingImport copyImportFiles(List<Uri> uris, String intentType,
+                                         List<String> sourceIds) {
         PendingImport pending = new PendingImport();
         pending.id = UUID.randomUUID().toString();
         pending.created = System.currentTimeMillis();
@@ -865,6 +886,10 @@ public class MainActivity extends Activity {
                 f.name = name;
                 f.mimeType = mime == null ? "application/octet-stream" : mime;
                 f.file = dest;
+                int uriIndex = uris.indexOf(uri);
+                if (sourceIds != null && uriIndex >= 0 && uriIndex < sourceIds.size()) {
+                    f.sourceId = sourceIds.get(uriIndex);
+                }
                 pending.files.add(f);
                 index++;
             } catch (Exception ignored) {
@@ -950,6 +975,7 @@ public class MainActivity extends Activity {
                 entry.put("name", f.name);
                 entry.put("mimeType", f.mimeType);
                 entry.put("file", f.file.getName());
+                if (f.sourceId != null) entry.put("sourceId", f.sourceId);
                 files.put(entry);
             }
             meta.put("files", files);
@@ -994,6 +1020,7 @@ public class MainActivity extends Activity {
                                 f.mimeType = entry.optString("mimeType",
                                         "application/octet-stream");
                                 f.file = file;
+                                f.sourceId = entry.optString("sourceId", null);
                                 pending.files.add(f);
                             }
                         }
@@ -1025,6 +1052,235 @@ public class MainActivity extends Activity {
                 }
             }
         });
+    }
+
+
+    /* ---------------- linked Google Drive folder (SAF) ----------------
+       No Google password/OAuth in the app: the tutor picks the folder
+       she/Chris created in Google Drive through Android's Storage
+       Access Framework (ACTION_OPEN_DOCUMENT_TREE), we take a
+       persistable read permission and remember the tree URI in
+       app-private preferences. Listing/importing then goes through
+       DocumentsContract; importing copies the file into the same
+       pending-import queue as email/WhatsApp attachments, so the web
+       duplicate warning + auto student-name pipeline runs unchanged.
+       Whether a Drive folder appears in the picker depends on the
+       Google Drive app's SAF provider on the tablet; sharing a PDF
+       from Drive/WhatsApp to Assignment Checker remains the fallback. */
+
+    private Uri linkedTreeUri() {
+        String uri = getSharedPreferences("linkedfolder", MODE_PRIVATE)
+                .getString("uri", null);
+        if (uri == null || uri.isEmpty()) return null;
+        Uri treeUri = Uri.parse(uri);
+        // Permission may have been revoked (folder unshared/deleted).
+        for (android.content.UriPermission perm
+                : getContentResolver().getPersistedUriPermissions()) {
+            if (perm.getUri().equals(treeUri) && perm.isReadPermission()) {
+                return treeUri;
+            }
+        }
+        return null;
+    }
+
+    private String linkedFolderName() {
+        return getSharedPreferences("linkedfolder", MODE_PRIVATE)
+                .getString("name", "");
+    }
+
+    private String queryTreeName(Uri treeUri) {
+        Cursor cursor = null;
+        try {
+            String docId = DocumentsContract.getTreeDocumentId(treeUri);
+            Uri docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId);
+            cursor = getContentResolver().query(docUri,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},
+                    null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && !name.trim().isEmpty()) return name;
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        String segment = treeUri.getLastPathSegment();
+        return segment == null ? "Linked folder" : segment;
+    }
+
+    private String linkedFolderJson() {
+        try {
+            JSONObject out = new JSONObject();
+            Uri treeUri = linkedTreeUri();
+            boolean saved = getSharedPreferences("linkedfolder", MODE_PRIVATE)
+                    .getString("uri", null) != null;
+            out.put("linked", treeUri != null);
+            out.put("name", linkedFolderName());
+            if (saved && treeUri == null) {
+                out.put("error", "Folder access was removed. Please link the folder again.");
+            }
+            return out.toString();
+        } catch (Exception e) {
+            return "{\"linked\":false,\"name\":\"\"}";
+        }
+    }
+
+    private void dispatchCustomEvent(final String eventName, final String detailJson) {
+        if (!pageLoaded || webView == null) return;
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null) {
+                    webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent("
+                                    + jsString(eventName) + ",{detail:"
+                                    + jsString(detailJson) + "}));",
+                            null);
+                }
+            }
+        });
+    }
+
+    private void dispatchLinkedFolderChanged() {
+        dispatchCustomEvent("assignmentchecker:linkedfolderchanged",
+                linkedFolderJson());
+    }
+
+    /** List PDF/image files in the linked folder (subfolders to depth 3). */
+    private void listLinkedFolder() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                JSONObject out = new JSONObject();
+                try {
+                    Uri treeUri = linkedTreeUri();
+                    if (treeUri == null) {
+                        out.put("ok", false);
+                        out.put("name", linkedFolderName());
+                        out.put("error", "No folder linked, or access was removed. "
+                                + "Please link the Drive folder again.");
+                        out.put("files", new JSONArray());
+                        dispatchCustomEvent("assignmentchecker:linkedfolder",
+                                out.toString());
+                        return;
+                    }
+                    JSONArray files = new JSONArray();
+                    // BFS over subfolders so Assignments/1-Inbox style
+                    // structures work; capped to stay responsive.
+                    List<String[]> queue = new ArrayList<String[]>();
+                    queue.add(new String[]{
+                            DocumentsContract.getTreeDocumentId(treeUri), "", "0"});
+                    while (!queue.isEmpty() && files.length() < 200) {
+                        String[] item = queue.remove(0);
+                        String parentId = item[0];
+                        String folder = item[1];
+                        int depth = Integer.parseInt(item[2]);
+                        Uri childrenUri = DocumentsContract
+                                .buildChildDocumentsUriUsingTree(treeUri, parentId);
+                        Cursor cursor = null;
+                        try {
+                            cursor = getContentResolver().query(childrenUri,
+                                    new String[]{
+                                            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                                            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                                            DocumentsContract.Document.COLUMN_MIME_TYPE,
+                                            DocumentsContract.Document.COLUMN_SIZE,
+                                            DocumentsContract.Document.COLUMN_LAST_MODIFIED},
+                                    null, null, null);
+                            while (cursor != null && cursor.moveToNext()
+                                    && files.length() < 200) {
+                                String docId = cursor.getString(0);
+                                String name = cursor.getString(1);
+                                String mime = cursor.getString(2);
+                                long size = cursor.isNull(3) ? 0 : cursor.getLong(3);
+                                long modified = cursor.isNull(4) ? 0 : cursor.getLong(4);
+                                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                                    if (depth < 3) {
+                                        queue.add(new String[]{docId,
+                                                folder.isEmpty() ? name
+                                                        : folder + "/" + name,
+                                                String.valueOf(depth + 1)});
+                                    }
+                                    continue;
+                                }
+                                if (!isSupportedImport(mime, name)) continue;
+                                JSONObject entry = new JSONObject();
+                                entry.put("id", docId);
+                                entry.put("name", name == null ? "assignment" : name);
+                                entry.put("mimeType", mime == null
+                                        ? mimeFromName(name, null) : mime);
+                                entry.put("size", size);
+                                entry.put("modified", modified);
+                                if (!folder.isEmpty()) entry.put("folder", folder);
+                                files.put(entry);
+                            }
+                        } finally {
+                            if (cursor != null) cursor.close();
+                        }
+                    }
+                    out.put("ok", true);
+                    out.put("name", linkedFolderName());
+                    out.put("files", files);
+                } catch (SecurityException e) {
+                    try {
+                        out.put("ok", false);
+                        out.put("name", linkedFolderName());
+                        out.put("error", "Folder access was removed. "
+                                + "Please link the Drive folder again.");
+                        out.put("files", new JSONArray());
+                    } catch (Exception ignored) {
+                    }
+                } catch (Exception e) {
+                    try {
+                        out.put("ok", false);
+                        out.put("name", linkedFolderName());
+                        out.put("error", "Could not read the linked folder: "
+                                + e.getMessage());
+                        out.put("files", new JSONArray());
+                    } catch (Exception ignored) {
+                    }
+                }
+                dispatchCustomEvent("assignmentchecker:linkedfolder", out.toString());
+            }
+        }).start();
+    }
+
+    /** Copy one linked-folder file into the pending-import queue. */
+    private void importLinkedFile(final String documentId) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Uri treeUri = linkedTreeUri();
+                if (treeUri == null || documentId == null || documentId.isEmpty()) {
+                    toast("Folder access was removed. Please link the folder again.");
+                    dispatchLinkedFolderChanged();
+                    return;
+                }
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(
+                        treeUri, documentId);
+                List<Uri> uris = new ArrayList<Uri>();
+                uris.add(docUri);
+                List<String> sourceIds = new ArrayList<String>();
+                sourceIds.add(documentId);
+                PendingImport pending = copyImportFiles(uris, null, sourceIds);
+                if (pending == null || pending.files.isEmpty()) {
+                    toast("Could not read that file from the linked folder. "
+                            + "Try Share to Assignment Checker from Drive.");
+                    return;
+                }
+                synchronized (pendingImports) {
+                    pendingImports.add(pending);
+                    Collections.sort(pendingImports, new Comparator<PendingImport>() {
+                        @Override
+                        public int compare(PendingImport a, PendingImport b) {
+                            return a.created < b.created ? -1
+                                    : (a.created == b.created ? 0 : 1);
+                        }
+                    });
+                }
+                dispatchNativeImportEvent();
+            }
+        }).start();
     }
 
     private static void deleteRecursive(File file) {
@@ -1179,6 +1435,7 @@ public class MainActivity extends Activity {
                         entry.put("name", f.name);
                         entry.put("mimeType", f.mimeType);
                         entry.put("size", f.file.length());
+                        if (f.sourceId != null) entry.put("sourceId", f.sourceId);
                         entry.put("chunkCount", (int) Math.max(1,
                                 (f.file.length() + IMPORT_CHUNK_BYTES - 1)
                                         / IMPORT_CHUNK_BYTES));
@@ -1251,6 +1508,56 @@ public class MainActivity extends Activity {
                 if (!pendingImports.isEmpty()) dispatchNativeImportEvent();
             }
             return jsonResult(true, "import cleared");
+        }
+
+
+        /* ---- linked Drive folder bridge (web contract) ---- */
+
+        @JavascriptInterface
+        public void linkDriveFolder() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                        startActivityForResult(intent, REQ_LINK_FOLDER);
+                    } catch (Exception e) {
+                        toast("No folder picker available on this tablet");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getLinkedFolder() {
+            return linkedFolderJson();
+        }
+
+        @JavascriptInterface
+        public void requestLinkedFolderList() {
+            listLinkedFolder();
+        }
+
+        @JavascriptInterface
+        public void importLinkedFile(String documentId) {
+            MainActivity.this.importLinkedFile(documentId);
+        }
+
+        @JavascriptInterface
+        public void unlinkDriveFolder() {
+            try {
+                String uri = getSharedPreferences("linkedfolder", MODE_PRIVATE)
+                        .getString("uri", null);
+                if (uri != null) {
+                    getContentResolver().releasePersistableUriPermission(
+                            Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                }
+            } catch (Exception ignored) {
+            }
+            getSharedPreferences("linkedfolder", MODE_PRIVATE).edit().clear().apply();
+            dispatchLinkedFolderChanged();
         }
 
         @JavascriptInterface
