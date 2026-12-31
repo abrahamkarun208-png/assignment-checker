@@ -493,6 +493,28 @@ body:not([data-view="home"]) #homeBar{display:none}
 #toastUndo{display:none;border:0;background:transparent;color:inherit;font-weight:800;
  text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:4px 2px;font-size:15px}
 #toast.hasundo #toastUndo{display:block}
+/* evaluation done */
+.evalbox{margin:18px 0 4px}
+.evalbtn{width:100%;min-height:64px;border-radius:16px;border:2px solid #15803d;
+ background:#15803d;color:#fff;font-size:20px;font-weight:800;line-height:1.35;
+ padding:14px 16px;box-shadow:0 8px 22px rgba(21,128,61,.28)}
+.evalbtn:hover{background:#166534}
+.evalbtn.done{background:#dcfce7;color:#166534;border-color:#15803d;box-shadow:none;cursor:default}
+.evalbtn.done:hover{background:#dcfce7}
+@media(prefers-color-scheme:dark){.evalbtn.done{background:#14532d;color:#bbf7d0}
+ .evalbtn.done:hover{background:#14532d}}
+.evalreopen{width:100%;min-height:50px;margin-top:9px;border-radius:13px;
+ border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);
+ font-weight:700;font-size:16px;padding:10px 14px}
+.cp-card .evalreopen{background:#f6f8f6;color:#16211b;border-color:#d7dfd9}
+#viewerWrap.night .cp-card .evalreopen{background:#232e27;color:#edf3ef;border-color:#2c3a31}
+.evalhint{text-align:center;color:var(--muted);font-size:13.5px;margin:8px 4px 0;line-height:1.5}
+.cp-eval{margin:16px 0 10px}
+.cp-eval .evalhint{color:#5c6b62}
+#viewerWrap.night .cp-eval .evalhint{color:#a7b8ad}
+.bookcard.eval-done{border-color:var(--green)}
+.bookcard.eval-done .progressline i{background:var(--green)}
+.pill.checked{font-size:12.5px;padding:3px 10px}
 </style>
 </head>
 <body data-view="home">
@@ -576,9 +598,14 @@ body:not([data-view="home"]) #homeBar{display:none}
       <div><label class="f" for="fMarksTotal" id="marksTotalLabel">Total marks</label>
       <input type="number" id="fMarksTotal" min="0" step="0.5" inputmode="decimal" placeholder="100"></div>
     </div>
+    <div class="evalbox" id="evalBoxDetails">
+      <button class="evalbtn" id="evalDoneBtn" type="button" aria-pressed="false">✓ Evaluation done</button>
+      <button class="evalreopen" id="evalReopenBtn" type="button" hidden>↩ Reopen evaluation</button>
+      <p class="evalhint" id="evalDoneHint">Tap when valuation is finished — it will show in the library.</p>
+    </div>
     <label class="f" for="fStatus" data-i18n="status">Status</label>
     <select id="fStatus">
-      <option value="pending">Pending</option><option value="checking">Checking</option><option value="checked">Checked ✓</option>
+      <option value="pending">Pending</option><option value="checking">Checking</option><option value="checked">✓ Evaluation done</option>
     </select>
     <label class="f" for="feedback" data-i18n="overallFeedback">Overall feedback to the student</label>
     <textarea id="feedback" rows="4" autocapitalize="sentences" spellcheck="true" placeholder="Strengths, what to improve, encouragement… / ശക്തികൾ, മെച്ചപ്പെടുത്തേണ്ടവ…"></textarea>
@@ -691,7 +718,7 @@ body:not([data-view="home"]) #homeBar{display:none}
         <button type="button" data-libfilter="all" class="on">All</button>
         <button type="button" data-libfilter="pending">Pending</button>
         <button type="button" data-libfilter="checking">Checking</button>
-        <button type="button" data-libfilter="checked">Checked ✓</button>
+        <button type="button" data-libfilter="checked">✓ Evaluation done</button>
       </div>
     </div>
     <p id="saveStatus" role="status"></p>
@@ -1080,7 +1107,8 @@ function saveNow(){
   /* Never overwrite a saved library with an untouched blank draft
      (e.g. if storage was slow to open on this launch). */
   if(!libraryLoaded&&assignments.length===1&&!assignments[0].pages.length&&
-     !assignments[0].student&&!assignments[0].title)return;
+     !assignments[0].student&&!assignments[0].title&&
+     assignments[0].status!=="checked")return;
   var data;
   try{data=serializeLibraryData(true,false)}catch(e){return}
   var signature;
@@ -1256,11 +1284,49 @@ function toast(msg,onUndo){
 }
 
 /* ---------------- queue & details ---------------- */
-function statusLabel(s){return uiLang==="ml"?{pending:"കാത്തിരിക്കുന്നു",checking:"പരിശോധിക്കുന്നു",checked:"പരിശോധിച്ചു"}[s]:
-  {pending:"Pending",checking:"Checking",checked:"Checked"}[s]}
+function statusLabelFor(s,lang){return lang==="ml"?
+  {pending:"കാത്തിരിക്കുന്നു",checking:"പരിശോധിക്കുന്നു",checked:"✓ മൂല്യനിർണയം കഴിഞ്ഞു"}[s]:
+  {pending:"Pending",checking:"Checking",checked:"✓ Evaluation done"}[s]}
+function statusLabel(s){return statusLabelFor(s,uiLang)}
+function evalDoneText(lang){return (lang||uiLang)==="ml"?"✓ മൂല്യനിർണയം കഴിഞ്ഞു":"✓ Evaluation done"}
+function isEvalDone(a){return !!a&&a.status==="checked"}
+function renderEvalDone(){
+  var a=cur();if(!a||!$("evalDoneBtn"))return;
+  var done=isEvalDone(a),ml=uiLang==="ml";
+  var btn=$("evalDoneBtn");
+  btn.classList.toggle("done",done);btn.disabled=done;
+  btn.setAttribute("aria-pressed",done?"true":"false");
+  btn.textContent=evalDoneText();
+  var reopen=$("evalReopenBtn");
+  reopen.hidden=!done;
+  reopen.textContent=ml?"↩ മൂല്യനിർണയം വീണ്ടും തുറക്കുക":"↩ Reopen evaluation";
+  $("evalDoneHint").textContent=done?
+    (ml?"മൂല്യനിർണയം കഴിഞ്ഞതായി അടയാളപ്പെടുത്തി ✓ സൂക്ഷിച്ചു.":
+        "Marked as evaluation done ✓ Saved."):
+    (ml?"മൂല്യനിർണയം കഴിഞ്ഞാൽ തൊടുക — ലൈബ്രറിയിൽ കാണിക്കും.":
+        "Tap when valuation is finished — it will show in the library.");
+  ["pending","checking","checked"].forEach(function(v){
+    var opt=document.querySelector('#fStatus option[value="'+v+'"]');
+    if(opt)opt.textContent=statusLabel(v);
+    var f=document.querySelector('[data-libfilter="'+v+'"]');
+    if(f)f.textContent=statusLabel(v);
+  });
+  var all=document.querySelector('[data-libfilter="all"]');
+  if(all)all.textContent=ml?"എല്ലാം":"All";
+}
+function setEvaluationDone(done){
+  var a=cur();if(!a)return;
+  a.status=done?"checked":"checking";a.updatedAt=Date.now();
+  syncDetails();renderQueue();updateReaderHead();renderEvalDone();
+  if(onCommentsPage())renderCommentsPage();
+  saveNow();scheduleSave();
+  toast(done?L("✓ Evaluation done — saved","✓ മൂല്യനിർണയം കഴിഞ്ഞു — സൂക്ഷിച്ചു"):
+    L("Evaluation reopened — back to Checking",
+      "മൂല്യനിർണയം വീണ്ടും തുറന്നു — പരിശോധിക്കുന്നു"));
+}
 function isPristine(a){
   return !a.pages.length&&!a.student&&!a.title&&!a.subject&&!a.course&&!a.feedback&&!a.marksGot&&!a.marksTotal&&
-    !a.references.length&&!a.qmarks.length;
+    !a.references.length&&!a.qmarks.length&&a.status!=="checked";
 }
 function renderQueue(){
   var q=libSearch.trim().toLowerCase();
@@ -1294,7 +1360,8 @@ function renderQueue(){
       (a.pageIdx>=a.pages.length?(uiLang==="ml"?"▶ 💬 എല്ലാ അഭിപ്രായങ്ങളും":"▶ 💬 All comments"):
       ((uiLang==="ml"?"▶ പേജ് ":"▶ Page ")+Math.min(a.pageIdx+1,a.pages.length)+" / "+a.pages.length)):
       (uiLang==="ml"?"▶ വിവരങ്ങൾ ചേർക്കുക":"▶ Add details / pages");
-    return '<div class="bookwrap"><button type="button" class="bookcard" data-q="'+esc(a.id)+'">'+
+    return '<div class="bookwrap"><button type="button" class="bookcard'+
+      (isEvalDone(a)?" eval-done":"")+'" data-q="'+esc(a.id)+'">'+
       '<span class="coverwrap">'+cover+'</span><span class="bookmeta"><b>'+esc(name)+
       ' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+'</span>'+
       (dupIds[a.id]?' <span class="pill duplicate">⚠ '+(uiLang==="ml"?"ഡ്യൂപ്ലിക്കേറ്റ്":"Duplicate")+'</span>':"")+'</b>'+
@@ -1323,6 +1390,7 @@ function syncDetails(){
   $("fStatus").value=a.status;$("fTrans").value=a.translation;$("fTransOther").value=a.translationOther;
   $("transOtherWrap").style.display=a.translation.indexOf("Other")===0?"block":"none";
   $("feedback").value=a.feedback;$("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
+  renderEvalDone();
 }
 function bindDetails(){
   var map={fStudent:"student",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
@@ -1333,9 +1401,12 @@ function bindDetails(){
       cur()[map[id]]=$(id).value;
       if(id==="fTrans")$("transOtherWrap").style.display=$(id).value.indexOf("Other")===0?"block":"none";
       if(id==="fLang"){setWriteLang($(id).value)}
+      if(id==="fStatus"){renderEvalDone();if(onCommentsPage())renderCommentsPage()}
       renderQueue();updateReaderHead();
     });
   });
+  $("evalDoneBtn").onclick=function(){setEvaluationDone(true)};
+  $("evalReopenBtn").onclick=function(){setEvaluationDone(false)};
   $("feedback").addEventListener("input",function(){cur().feedback=$("feedback").value;scheduleSave()});
   $("aiEvidence").addEventListener("input",function(){cur().ai.evidence=$("aiEvidence").value});
   $("aiInclude").addEventListener("change",function(){cur().ai.include=$("aiInclude").checked;
@@ -1755,6 +1826,17 @@ function renderCommentsPage(){
     ((ml?"മാർക്ക് ":"Marks ")+t.got+" / "+t.max+(t.max!=="—"?" ("+t.pct+"%)":"")):"";
   var h="<h2>💬 "+(ml?"എല്ലാ അഭിപ്രായങ്ങളും":"All comments")+"</h2>";
   if(sub||marks)h+='<p class="cp-sub">'+esc([sub,marks].filter(Boolean).join("  ·  "))+"</p>";
+  var evalDone=isEvalDone(a);
+  h+='<div class="cp-eval evalbox"><button type="button" class="evalbtn'+
+    (evalDone?" done":"")+'" data-eval-done aria-pressed="'+evalDone+'"'+
+    (evalDone?" disabled":"")+">"+evalDoneText()+"</button>"+
+    (evalDone?'<button type="button" class="evalreopen" data-eval-reopen>'+
+      (ml?"↩ മൂല്യനിർണയം വീണ്ടും തുറക്കുക":"↩ Reopen evaluation")+"</button>":"")+
+    '<p class="evalhint">'+(evalDone?
+      (ml?"മൂല്യനിർണയം കഴിഞ്ഞതായി അടയാളപ്പെടുത്തി ✓ സൂക്ഷിച്ചു.":
+          "Marked as evaluation done ✓ Saved."):
+      (ml?"മൂല്യനിർണയം കഴിഞ്ഞാൽ തൊടുക — ലൈബ്രറിയിൽ കാണിക്കും.":
+          "Tap when valuation is finished — it will show in the library."))+"</p></div>";
   if(!list.length){
     h+='<div class="cp-empty"><span class="big" aria-hidden="true">💬</span>'+
       (ml?"ഇതുവരെ അഭിപ്രായങ്ങളില്ല":"No comments yet")+"<br>"+
@@ -1779,6 +1861,10 @@ function renderCommentsPage(){
         "Tap a comment to jump to its page · swipe right to go back"):
     (ml?"തിരികെ പോകാൻ വലത്തോട്ട് സ്വൈപ്പ് ചെയ്യുക":"Swipe right to go back"))+"</p>";
   $("commentsCard").innerHTML=h;
+  var evalBtn=$("commentsCard").querySelector("[data-eval-done]");
+  if(evalBtn)evalBtn.onclick=function(){setEvaluationDone(true)};
+  var evalReopen=$("commentsCard").querySelector("[data-eval-reopen]");
+  if(evalReopen)evalReopen.onclick=function(){setEvaluationDone(false)};
   $("commentsCard").querySelectorAll("[data-jump-comment]").forEach(function(el){
     el.addEventListener("keydown",function(ev){
       if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();jumpToComment(el.getAttribute("data-jump-comment"))}});
@@ -2902,6 +2988,7 @@ function summaryText(includeAI){
   lines.push((a.title||"Assignment")+(a.student?" — "+a.student:""));
   if(a.course||a.subject)lines.push([a.course,a.subject].filter(Boolean).join(" · "));
   lines.push((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+" · Bible: "+translationName(a)+" · "+a.date);
+  if(isEvalDone(a))lines.push(evalDoneText(a.lang));
   lines.push("");
   lines.push((uiLang==="ml"?"മാർക്ക്: ":"Marks: ")+t.got+" / "+t.max+(t.max!=="—"?" ("+t.pct+"%)":""));
   if(!t.simple||rubricHasMarks(a))RUBRIC.forEach(function(r){var v=a.rubric[r.key];
@@ -2970,7 +3057,19 @@ function summaryCanvases(){
   if(a.subject)meta.push(a.subject);
   if(a.date)meta.push(a.date);
   if(meta.length)text(meta.join("   ·   "),30,"500","#43534a",4);
-  text((a.lang==="ml"?"നില: ":"Status: ")+statusLabel(a.status),30,"500","#43534a",4);
+  text((a.lang==="ml"?"നില: ":"Status: ")+statusLabelFor(a.status,a.lang),30,"500","#43534a",4);
+  if(isEvalDone(a)){
+    ensure(84);y+=14;
+    ctx.save();
+    ctx.fillStyle="#dcfce7";ctx.strokeStyle="#15803d";ctx.lineWidth=3;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(M,y,W-M*2,66,16);else ctx.rect(M,y,W-M*2,66);
+    ctx.fill();ctx.stroke();
+    ctx.font='700 36px "Noto Sans Malayalam","Libre Franklin",sans-serif';
+    ctx.fillStyle="#166534";ctx.textBaseline="middle";
+    ctx.fillText(evalDoneText(a.lang),M+28,y+35);
+    ctx.restore();ctx.textBaseline="alphabetic";y+=86;
+  }
   text((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+"   ·   Bible: "+translationName(a),30,"500","#43534a",10);
   rule();
   var t=displayTotals();
@@ -3171,7 +3270,8 @@ function buildCorrectedPdf(){
 }
 function markChecked(){
   var a=cur();
-  if(a.status!=="checked"){a.status="checked";syncDetails();renderQueue()}
+  if(a.status!=="checked"){a.status="checked";syncDetails();renderQueue();
+    if(onCommentsPage())renderCommentsPage()}
   scheduleSave();
 }
 function blobToBase64(blob){
@@ -3264,6 +3364,7 @@ function updateSimpleLabels(){
   $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
   $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
   $("moreDeleteText").textContent=ml?"ഈ അസൈൻമെന്റ് ഇല്ലാതാക്കുക":"Delete this assignment";
+  renderEvalDone();
 }
 function updateReaderHead(){
   var a=cur();if(!a)return;

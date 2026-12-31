@@ -87,6 +87,12 @@ gets a softer warning. Copies already in the library are badged.
 Delete an assignment from its card's **⋮** menu (or in the reader/
 details) — it asks to confirm and offers **Undo**.
 
+Evaluation done (v1.2.3): a big **✓ Evaluation done** button on the
+first details page and the final all-comments page marks the
+assignment done (autosaved, green badge on the library card,
+**↩ Reopen evaluation** to undo, marker on the exported PDF's first
+page). Malayalam: ✓ മൂല്യനിർണയം കഴിഞ്ഞു.
+
 ## Updates
 
 OTA updates are enabled. The app checks GitHub Releases at most once a
@@ -109,7 +115,7 @@ so UI fixes ship as small APK updates through this same OTA flow.
 ## What's inside
 
 - Package id: `in.assignmentchecker.app` (must stay stable forever)
-- Version: `1.2.2` (versionCode 6). Min SDK 26, target SDK 34.
+- Version: `1.2.3` (versionCode 7). Min SDK 26, target SDK 34.
 - Plain Java + WebView shell, no Gradle. The web app is bundled in
   `assets/` and served from the synthetic origin
   `https://assignmentchecker.local/` so IndexedDB/localStorage and the
