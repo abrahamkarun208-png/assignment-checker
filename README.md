@@ -112,6 +112,18 @@ WhatsApp to Assignment Checker instead; that path always works. The
 web version cannot persist a Drive folder, so linking is Android-app
 only there (auto-name still works on web).
 
+Roll number + rescan + evaluation list (v1.2.5): a Roll number
+(റോൾ നമ്പർ) field on the details page auto-extracts on import and on
+Rescan all / per-file rescan from filename patterns, PDF metadata, or
+typed English/Malayalam text on the first two pages; handwritten-only
+rolls are marked not found for manual entry, never guessed. Rescan
+covers Evaluation done assignments too, fills only missing
+name/roll/title and preserves comments/marks/status. The home menu
+Marks/evaluation list cross-checks all assignments sorted by roll
+(missing roll/name/marks and duplicate roll+subject flags) and exports
+offline Excel .xlsx or CSV (Google Sheets) to
+Download/AssignmentChecker/ with share sheet.
+
 Evaluation done (v1.2.3): a big **✓ Evaluation done** button on the
 first details page and the final all-comments page marks the
 assignment done (autosaved, green badge on the library card,
@@ -140,7 +152,7 @@ so UI fixes ship as small APK updates through this same OTA flow.
 ## What's inside
 
 - Package id: `in.assignmentchecker.app` (must stay stable forever)
-- Version: `1.2.4` (versionCode 8). Min SDK 26, target SDK 34.
+- Version: `1.2.5` (versionCode 9). Min SDK 26, target SDK 34.
 - Plain Java + WebView shell, no Gradle. The web app is bundled in
   `assets/` and served from the synthetic origin
   `https://assignmentchecker.local/` so IndexedDB/localStorage and the

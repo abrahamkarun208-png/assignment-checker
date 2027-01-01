@@ -534,6 +534,46 @@ body:not([data-view="home"]) #homeBar{display:none}
 .drivefile .dfmeta{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45}
 .drivefile .dficon{font-size:25px;flex:none}
 .pill.imported{background:var(--green-soft,#dcfce7);color:var(--green);white-space:nowrap}
+.pill.roll{background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.autohint.notfound{color:var(--amber,#b45309)}
+.rescanbtn{width:100%;min-height:58px;border-radius:15px;border:1.5px solid var(--accent);
+ background:var(--panel);color:var(--accent);font-size:16.5px;font-weight:800;padding:12px 16px;
+ box-shadow:var(--shadow);text-align:left;line-height:1.35;margin:0 0 18px;overflow-wrap:anywhere}
+.rescanbtn:disabled{opacity:.62;box-shadow:none}
+.rescanone{width:100%;min-height:52px;margin-top:12px;border-radius:13px;font-size:15.5px}
+.drivefile .dfpreview{display:block;color:var(--accent);font-size:13.5px;font-weight:700;margin-top:4px;line-height:1.45;overflow-wrap:anywhere}
+.rescanlist{margin:10px 0 0;padding-left:20px;line-height:1.55}
+.rescanlist li{margin:4px 0;overflow-wrap:anywhere}
+/* marks / evaluation cross-check list */
+.evallistbtns{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.evallistbtns .btn{flex:1;min-height:54px;border-radius:12px;font-size:15.5px;min-width:140px}
+.evalsummary{color:var(--muted);font-size:14.5px;line-height:1.55;margin:2px 2px 4px}
+.evalhead{display:none}
+.evalrow{width:100%;text-align:left;border:1px solid var(--line);background:var(--panel2);
+ color:var(--ink);border-radius:14px;padding:13px 14px;margin:0 0 10px;display:block}
+.evalrow .er-roll{font-weight:800;font-size:16px;color:var(--accent)}
+.evalrow .er-roll.missing,.evalrow .er-student.missing{color:var(--amber,#b45309)}
+.evalrow .er-student{font-weight:800;font-size:16.5px;overflow-wrap:anywhere}
+.evalrow .er-roll,.evalrow .er-student{display:inline-block;margin-right:10px}
+.evalrow .er-meta{display:block;color:var(--muted);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;margin-top:3px}
+.evalrow .er-meta span+span::before{content:" · "}
+.evalrow .er-marks,.evalrow .pill{margin:7px 10px 0 0}
+.evalrow>span:last-child{white-space:nowrap}
+.evalrow .er-marks{font-weight:800;font-size:16px;white-space:nowrap}
+.evalrow .er-flags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.flagchip{background:var(--amber-soft,#fef3c7);color:var(--amber,#b45309);border-radius:999px;
+ padding:2px 9px;font-size:12.5px;font-weight:700}
+.flagchip.dup{background:var(--red-soft);color:var(--red)}
+@media(min-width:760px){
+ .evalhead{display:grid;grid-template-columns:78px 1.35fr .8fr 1.5fr 92px 56px 128px 74px;
+  gap:10px;padding:8px 14px;color:var(--muted);font-size:12.5px;font-weight:800}
+ .evalrow{display:grid;grid-template-columns:78px 1.35fr .8fr 1.5fr 92px 56px 128px 74px;gap:6px 10px;align-items:center}
+ .evalrow .er-roll,.evalrow .er-student{margin-right:0}
+ .evalrow .er-meta{display:contents}
+ .evalrow .er-meta span+span::before{content:none}
+ .evalrow .er-marks,.evalrow .pill{margin:0}
+ .evalrow .er-flags{grid-column:1/-1}
+}
 .driveempty{text-align:center;color:var(--muted);padding:34px 14px;font-size:16px;line-height:1.55}
 .driveempty .big{display:block;font-size:44px;margin-bottom:9px}
 .drivesheetbtns{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
@@ -550,6 +590,7 @@ body:not([data-view="home"]) #homeBar{display:none}
 <main id="homeView">
   <button class="addbig" id="newBtn" type="button">＋ <span data-i18n="newAssignment">Add assignment</span></button>
   <div id="driveRow" aria-label="Google Drive folder"></div>
+  <button class="rescanbtn" id="rescanAllBtn" type="button">🔍 <span id="rescanAllText">Rescan all for name &amp; roll number</span></button>
   <div class="shelf" id="queue"></div>
 </main>
 
@@ -606,6 +647,10 @@ body:not([data-view="home"]) #homeBar{display:none}
     <label class="f" for="fStudent" data-i18n="student">Student name</label>
     <input type="text" id="fStudent" autocomplete="off" placeholder="e.g. Anu Thomas">
     <p class="autohint" id="studentAutoHint" role="status" hidden></p>
+    <label class="f" for="fRollNo" data-i18n="rollNo">Roll number · റോൾ നമ്പർ</label>
+    <input type="text" id="fRollNo" autocomplete="off" placeholder="e.g. 12 · 12A · BTH-12">
+    <p class="autohint" id="rollAutoHint" role="status" hidden></p>
+    <button class="btn rescanone" id="rescanOneBtn" type="button">🔍 <span id="rescanOneText">Rescan this file for name &amp; roll number</span></button>
     <div class="row">
       <div><label class="f" for="fCourse" data-i18n="course">Class / course</label>
       <input type="text" id="fCourse" autocomplete="off" placeholder="B.Th. II"></div>
@@ -748,12 +793,19 @@ body:not([data-view="home"]) #homeBar{display:none}
     </div>
     <p id="saveStatus" role="status"></p>
     <div class="menurow">
+      <button class="btn" id="evalListBtn" type="button">📋 <span id="evalListBtnText">Marks / evaluation list</span></button>
+      <button class="btn" id="rescanAllMenuBtn" type="button">🔍 <span id="rescanAllMenuText">Rescan all for name &amp; roll number</span></button>
       <button class="btn" id="backupBtn" type="button">⬇ <span data-i18n="backupDrafts">Backup drafts (file)</span></button>
       <button class="btn" id="restoreBtn" type="button">⬆ <span data-i18n="restoreDrafts">Restore backup</span></button>
       <button class="btn danger" id="clearLibraryBtn" type="button">🗑 <span data-i18n="clearLibrary">Erase saved library from this tab</span></button>
     </div>
     <div class="notice warn" data-i18n="sessionNote">Autosaved on this tab only.</div>
   </div>
+</section>
+
+<section class="sheet" id="evalListSheet" role="dialog" aria-label="Marks and evaluation list">
+  <div class="sheethead"><h2 id="evalListTitle">📋 Marks / evaluation list</h2><button class="verseclose" data-close-sheet type="button" aria-label="Close">×</button></div>
+  <div class="sheetbody" id="evalListBody"></div>
 </section>
 
 <section class="sheet" id="driveSheet" role="dialog" aria-label="Linked Drive folder">
@@ -897,7 +949,7 @@ var I18N={
 en:{appTitle:"Assignment Checker",appSub:"Handwritten Bible assignments · PDF marking",newAssignment:"Add assignment",
 exportPdf:"Export corrected PDF",sharePdf:"Share corrected PDF",queue:"Assignments",queueSub:"Saved on this tab — tap one to resume where you stopped.",clearLibrary:"Erase saved library from this tab",reading:"Reading",singlePage:"Single page",scrollPages:"Scroll all pages",themeNormal:"Normal",themeNight:"Night",zoomLock:"Lock zoom",bookmark:"Bookmark page",hwTitle:"Write comments by hand (Gboard)",addComment:"Add a comment — drag over the area, then write",allAnnotations:"Marks on pages (tap to jump)",
 sessionNote:"Autosaved on this tab only (IndexedDB) — nothing is uploaded to a server. Clearing Chrome site data, using a different browser/device, or private/incognito mode can erase these drafts. The exported/shared corrected PDF is the permanent copy.",backupDrafts:"Backup drafts (file)",restoreDrafts:"Restore backup",
-details:"Assignment details",student:"Student name",course:"Class / course",date:"Date",subject:"Subject",
+details:"Assignment details",student:"Student name",rollNo:"Roll number · റോൾ നമ്പർ",course:"Class / course",date:"Date",subject:"Subject",
 title:"Assignment title / question",assignLang:"Assignment language",status:"Status",translation:"Bible translation used",
 translationOther:"Translation name",translationHint:"Quoted verses are checked against this translation. Your rubric and judgement govern doctrine — the app assumes no denomination.",
 deleteAssignment:"Remove this assignment",uploadTitle:"Student's handwritten pages",
@@ -923,7 +975,7 @@ footer:"Corrected PDFs include your pen marks, numbered comment pins, rubric, fe
 ml:{appTitle:"അസൈൻമെന്റ് ചെക്കർ",appSub:"കൈയെഴുത്ത് ബൈബിൾ അസൈൻമെന്റുകൾ · PDF തിരുത്തൽ",newAssignment:"അസൈൻമെന്റ് ചേർക്കുക",
 exportPdf:"തിരുത്തിയ PDF എക്സ്പോർട്ട്",sharePdf:"തിരുത്തിയ PDF പങ്കിടുക",queue:"അസൈൻമെന്റുകൾ",queueSub:"ഈ ടാബിൽ സൂക്ഷിച്ചിരിക്കുന്നു — നിർത്തിയിടത്ത് നിന്ന് തുടരാൻ തൊടുക.",clearLibrary:"ഈ ടാബിലെ സൂക്ഷിച്ച ലൈബ്രറി മായ്ക്കുക",reading:"വായന",singlePage:"ഒരു പേജ്",scrollPages:"എല്ലാ പേജും സ്ക്രോൾ",themeNormal:"സാധാരണ",themeNight:"രാത്രി",zoomLock:"സൂം ലോക്ക്",bookmark:"പേജ് ബുക്ക്മാർക്ക്",hwTitle:"കൈകൊണ്ട് അഭിപ്രായം എഴുതുക (Gboard)",addComment:"അഭിപ്രായം ചേർക്കുക — ഭാഗത്ത് വിരൽ വലിച്ച് എഴുതുക",allAnnotations:"പേജുകളിലെ അടയാളങ്ങൾ (ചാടാൻ തൊടുക)",
 sessionNote:"ഈ ടാബിൽ മാത്രം സ്വയം സൂക്ഷിക്കുന്നു (IndexedDB) — സെർവറിലേക്ക് ഒന്നും അപ്‌ലോഡ് ചെയ്യുന്നില്ല. Chrome സൈറ്റ് ഡാറ്റ മായ്ച്ചാൽ, മറ്റൊരു ബ്രൗസർ/ഉപകരണം ഉപയോഗിച്ചാൽ, അല്ലെങ്കിൽ private/incognito മോഡിൽ ഈ ഡ്രാഫ്റ്റുകൾ നഷ്ടപ്പെടാം. എക്സ്പോർട്ട്/പങ്കിട്ട തിരുത്തിയ PDF ആണ് സ്ഥിരം പകർപ്പ്.",backupDrafts:"ഡ്രാഫ്റ്റ് ബാക്കപ്പ് (ഫയൽ)",restoreDrafts:"ബാക്കപ്പ് തിരിച്ചെടുക്കുക",
-details:"അസൈൻമെന്റ് വിവരങ്ങൾ",student:"വിദ്യാർത്ഥിയുടെ പേര്",course:"ക്ലാസ് / കോഴ്സ്",date:"തീയതി",subject:"വിഷയം",
+details:"അസൈൻമെന്റ് വിവരങ്ങൾ",student:"വിദ്യാർത്ഥിയുടെ പേര്",rollNo:"റോൾ നമ്പർ · Roll number",course:"ക്ലാസ് / കോഴ്സ്",date:"തീയതി",subject:"വിഷയം",
 title:"അസൈൻമെന്റ് തലക്കെട്ട് / ചോദ്യം",assignLang:"അസൈൻമെന്റ് ഭാഷ",status:"നില",translation:"ഉപയോഗിച്ച ബൈബിൾ പരിഭാഷ",
 translationOther:"പരിഭാഷയുടെ പേര്",translationHint:"ഉദ്ധരിച്ച വാക്യങ്ങൾ ഈ പരിഭാഷയുമായി പരിശോധിക്കുന്നു. സിദ്ധാന്തത്തിൽ നിങ്ങളുടെ റൂബ്രിക്കും വിവേചനവുമാണ് പ്രധാനം.",
 deleteAssignment:"ഈ അസൈൻമെന്റ് നീക്കുക",uploadTitle:"വിദ്യാർത്ഥിയുടെ കൈയെഴുത്ത് പേജുകൾ",
@@ -1010,11 +1062,13 @@ var BOOKS=["Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judg
 /* ---------------- state ---------------- */
 function newAssignment(){
   var rubric={};RUBRIC.forEach(function(r){rubric[r.key]={got:"",max:r.max}});
-  return{id:uid(),student:"",course:"",date:new Date().toISOString().slice(0,10),subject:"",title:"",
+  return{id:uid(),student:"",rollNo:"",course:"",date:new Date().toISOString().slice(0,10),subject:"",title:"",
     lang:"en",status:"pending",translation:TRANSLATIONS[0].items[2],translationOther:"",marksGot:"",marksTotal:"",
     pages:[],pageIdx:0,updatedAt:Date.now(),rubric:rubric,qmarks:[],feedback:"",references:[],
     pdfName:"",pdfBlob:null,importId:"",fingerprint:"",fileFingerprints:[],
-    studentAutoSource:"",sourceId:"",sourceIds:[],
+    studentAutoSource:"",rollAutoSource:"",rollNotFound:false,
+    pdfMetaTitle:"",pdfMetaAuthor:"",pdfText:"",
+    sourceId:"",sourceIds:[],
     ai:{checks:{},level:"",evidence:"",include:false}};
 }
 var assignments=[newAssignment()],currentId=assignments[0].id;
@@ -1064,11 +1118,14 @@ function serializeLibraryData(withImages,forBackup){
     tool:tool,penColor:penColor,
     reader:{mode:readMode,theme:readTheme,zoom:zoom,zoomLocked:zoomLocked},
     assignments:assignments.map(function(a){
-      var out={id:a.id,student:a.student,course:a.course,date:a.date,subject:a.subject,
+      var out={id:a.id,student:a.student,rollNo:a.rollNo||"",course:a.course,date:a.date,subject:a.subject,
         title:a.title,lang:a.lang,status:a.status,translation:a.translation,marksGot:a.marksGot||"",marksTotal:a.marksTotal||"",
         translationOther:a.translationOther,pageIdx:a.pageIdx,updatedAt:a.updatedAt||0,
         pdfName:a.pdfName||"",importId:a.importId||"",
         studentAutoSource:a.studentAutoSource||"",
+        rollAutoSource:a.rollAutoSource||"",rollNotFound:!!a.rollNotFound,
+        pdfMetaTitle:a.pdfMetaTitle||"",pdfMetaAuthor:a.pdfMetaAuthor||"",
+        pdfText:a.pdfText||"",
         sourceId:a.sourceId||"",
         sourceIds:Array.isArray(a.sourceIds)?a.sourceIds.map(String):[],
         fingerprint:a.fingerprint||"",
@@ -1141,7 +1198,7 @@ function saveNow(){
   /* Never overwrite a saved library with an untouched blank draft
      (e.g. if storage was slow to open on this launch). */
   if(!libraryLoaded&&assignments.length===1&&!assignments[0].pages.length&&
-     !assignments[0].student&&!assignments[0].title&&
+     !assignments[0].student&&!assignments[0].rollNo&&!assignments[0].title&&
      assignments[0].status!=="checked")return;
   var data;
   try{data=serializeLibraryData(true,false)}catch(e){return}
@@ -1176,13 +1233,19 @@ function applySaved(data){
   var idMap={};
   assignments=data.assignments.map(function(a){
     var base=newAssignment();
-    ["student","course","date","subject","title","translation","translationOther",
-     "feedback","pdfName","marksGot","marksTotal"].forEach(function(k){
+    ["student","rollNo","course","date","subject","title","translation","translationOther",
+     "feedback","pdfName","marksGot","marksTotal",
+     "pdfMetaTitle","pdfMetaAuthor","pdfText"].forEach(function(k){
       if(typeof a[k]==="string")base[k]=a[k]});
     base.importId=typeof a.importId==="string"?a.importId:"";
     base.studentAutoSource=["filename","pdf","firstpage"].indexOf(a.studentAutoSource)>=0?
       a.studentAutoSource:"";
     if(!base.student)base.studentAutoSource="";
+    base.rollAutoSource=["filename","pdf","firstpage"].indexOf(a.rollAutoSource)>=0?
+      a.rollAutoSource:"";
+    if(!base.rollNo)base.rollAutoSource="";
+    base.rollNotFound=!!a.rollNotFound&&!base.rollNo;
+    base.pdfText=String(base.pdfText||"").slice(0,12000);
     base.sourceId=typeof a.sourceId==="string"?a.sourceId:"";
     base.sourceIds=(Array.isArray(a.sourceIds)?a.sourceIds:[])
       .map(String).filter(Boolean);
@@ -1367,7 +1430,7 @@ function setEvaluationDone(done){
       "മൂല്യനിർണയം വീണ്ടും തുറന്നു — പരിശോധിക്കുന്നു"));
 }
 function isPristine(a){
-  return !a.pages.length&&!a.student&&!a.title&&!a.subject&&!a.course&&!a.feedback&&!a.marksGot&&!a.marksTotal&&
+  return !a.pages.length&&!a.student&&!a.rollNo&&!a.title&&!a.subject&&!a.course&&!a.feedback&&!a.marksGot&&!a.marksTotal&&
     !a.references.length&&!a.qmarks.length&&a.status!=="checked";
 }
 function renderQueue(){
@@ -1376,7 +1439,7 @@ function renderQueue(){
     if(isPristine(a))return false;
     if(libFilter!=="all"&&a.status!==libFilter)return false;
     if(!q)return true;
-    return [a.student,a.course,a.subject,a.title].join(" ").toLowerCase().indexOf(q)>=0;
+    return [a.student,a.rollNo,a.course,a.subject,a.title,a.pdfName].join(" ").toLowerCase().indexOf(q)>=0;
   });
   document.querySelectorAll("[data-libfilter]").forEach(function(b){
     b.classList.toggle("on",b.getAttribute("data-libfilter")===libFilter)});
@@ -1406,6 +1469,7 @@ function renderQueue(){
       (isEvalDone(a)?" eval-done":"")+'" data-q="'+esc(a.id)+'">'+
       '<span class="coverwrap">'+cover+'</span><span class="bookmeta"><b>'+esc(name)+
       ' <span class="pill '+esc(a.status)+'">'+statusLabel(a.status)+'</span>'+
+      (a.rollNo?' <span class="pill roll">'+esc(rollLabelText(a.rollNo))+'</span>':"")+
       (dupIds[a.id]?' <span class="pill duplicate">⚠ '+(uiLang==="ml"?"ഡ്യൂപ്ലിക്കേറ്റ്":"Duplicate")+'</span>':"")+'</b>'+
       (sub?'<span class="subline">'+esc(sub)+'</span>':"")+
       '<span class="progressline"><i style="width:'+pct+'%"></i></span>'+
@@ -1426,16 +1490,17 @@ function fillTranslations(){
 }
 function syncDetails(){
   var a=cur();
-  $("fStudent").value=a.student;$("fCourse").value=a.course;$("fDate").value=a.date;
+  $("fStudent").value=a.student;$("fRollNo").value=a.rollNo||"";
+  $("fCourse").value=a.course;$("fDate").value=a.date;
   $("fSubject").value=a.subject;$("fTitle").value=a.title;$("fLang").value=a.lang;
   $("fMarksGot").value=a.marksGot||"";$("fMarksTotal").value=a.marksTotal||"";
   $("fStatus").value=a.status;$("fTrans").value=a.translation;$("fTransOther").value=a.translationOther;
   $("transOtherWrap").style.display=a.translation.indexOf("Other")===0?"block":"none";
   $("feedback").value=a.feedback;$("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
-  renderEvalDone();renderStudentAutoHint();
+  renderEvalDone();renderStudentAutoHint();renderRollAutoHint();renderRescanButtons();
 }
 function bindDetails(){
-  var map={fStudent:"student",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
+  var map={fStudent:"student",fRollNo:"rollNo",fCourse:"course",fDate:"date",fSubject:"subject",fTitle:"title",
     fLang:"lang",fStatus:"status",fTrans:"translation",fTransOther:"translationOther",
     fMarksGot:"marksGot",fMarksTotal:"marksTotal"};
   Object.keys(map).forEach(function(id){
@@ -1443,12 +1508,17 @@ function bindDetails(){
       cur()[map[id]]=$(id).value;
       /* Tutor editing the name by hand clears the auto-filled hint. */
       if(id==="fStudent"){cur().studentAutoSource="";renderStudentAutoHint()}
+      /* Tutor editing the roll number by hand clears the hints. */
+      if(id==="fRollNo"){cur().rollAutoSource="";
+        if(String(cur().rollNo||"").trim())cur().rollNotFound=false;
+        renderRollAutoHint()}
       if(id==="fTrans")$("transOtherWrap").style.display=$(id).value.indexOf("Other")===0?"block":"none";
       if(id==="fLang"){setWriteLang($(id).value)}
       if(id==="fStatus"){renderEvalDone();if(onCommentsPage())renderCommentsPage()}
       renderQueue();updateReaderHead();
     });
   });
+  $("rescanOneBtn").onclick=function(){rescanOneAssignment()};
   $("evalDoneBtn").onclick=function(){setEvaluationDone(true)};
   $("evalReopenBtn").onclick=function(){setEvaluationDone(false)};
   $("feedback").addEventListener("input",function(){cur().feedback=$("feedback").value;scheduleSave()});
@@ -1465,13 +1535,13 @@ function switchTo(id,targetView){
 function renderAll(){renderQueue();updateReaderHead();renderReaderBar();renderThumbs();renderPage();renderQuick();renderComments();
   renderRubric();renderQmarks();renderRefs();renderAI()}
 
-/* ---------------- auto-pick student name ----------------
+/* ---------------- auto-pick student name & roll number ----------------
    On every import (file picker, drag/drop, native share/email,
    linked Drive folder) try, in order: file name, PDF metadata,
-   typed first-page text. Only fill blanks — a name the tutor
-   typed is never overwritten. A handwritten scanned PDF has no
-   text layer, so nothing is invented for it: the field stays
-   blank for the tutor. */
+   typed text of the first two pages. Only fill blanks — a name or
+   roll number the tutor typed is never overwritten. A handwritten
+   scanned PDF has no text layer, so nothing is invented for it:
+   the roll field is marked "not found" for the tutor to type. */
 var NON_NAME_WORDS={};
 ("assignment assignments essay paper project exam exams test quiz notes note study studies "+
 "introduction survey ministry preaching worship liturgy greek hebrew exegesis sermon sermons "+
@@ -1494,18 +1564,99 @@ var NON_NAME_WORDS={};
 "registration admission date day month year january february march april may june july august september "+
 "october november december jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday "+
 "thursday friday saturday sunday bth mth mdiv bd ma ba bsc msc phd dmin diploma degree certificate "+
-"amazing wonderful great good personal application reflection interpretation context structure presentation "+
+"amazing wonderful great good personal application reflection interpretation context structure presentation marks mark page pages score total obtained "+
 "language content conclusion conclusions chapter chapters section sections part parts volume book books "+
 "author authors editor editors publisher press edition revised standard version translation "+
 "അസൈൻമെന്റ് വിഷയം പേര് വിദ്യാർത്ഥി വിദ്യാർത്ഥിയുടെ ക്ലാസ് പരീക്ഷ ചോദ്യം ഉത്തരം ബൈബിൾ സഭ "+
 "ദൈവം യേശു ക്രിസ്തു പരിശുദ്ധാത്മാവ് സുവിശേഷം പുതിയ പഴയ നിയമം ചരിത്രം").split(/\s+/)
  .forEach(function(w){NON_NAME_WORDS[w]=true});
 var HONORIFICS={mr:true,mrs:true,ms:true,dr:true,rev:true,fr:true,pastor:true,sr:true,br:true,prof:true};
+
+/* ---------------- roll number extraction ----------------
+   Roll numbers are only taken from a clear label (Roll No / Reg No /
+   Admission No / റോൾ നമ്പർ …), from a Name-Roll-Subject file name, or
+   from a number sitting between a person-like name and a subject word
+   in the file name. Years, marks (45/50), page numbers and Bible
+   verse references (John 3:16) are never treated as a roll number,
+   and a handwritten roll number on a scanned page is never guessed:
+   the field is marked "not found" for the tutor to type. */
+var ROLL_LABEL_SRC="(?:roll\\s*(?:no\\.?|number|num\\.?)?|r\\s*\\.\\s*no\\.?|"+
+  "registration\\s*(?:no\\.?|number)?|register\\s*(?:no\\.?|number)?|reg\\s*(?:no\\.?|number)?|"+
+  "admission\\s*(?:no\\.?|number)?|admn\\s*(?:no\\.?|number)?|adm\\s*(?:no\\.?|number)?|"+
+  "റോൾ\\s*നമ്പർ|റോൾ\\s*നം\\.?|രജിസ്റ്റർ\\s*നമ്പർ|രജിസ്ട്രേഷൻ\\s*നമ്പർ|അഡ്മിഷൻ\\s*നമ്പർ)";
+function isYearToken(tok){return /^(19|20)\d\d$/.test(String(tok||""))}
+function validRollCandidate(raw,opts){
+  opts=opts||{};
+  var v=String(raw||"").trim().replace(/^[#:\-–—\s]+|[.,;:)\]\s]+$/g,"");
+  if(!v||v.length>20)return "";
+  if(v.indexOf(":")>=0)return "";                 /* verse ref 3:16 */
+  if(!/[0-9\u0D66-\u0D6F]/.test(v))return "";      /* must contain a digit */
+  if(!/^[A-Za-z0-9\u0D66-\u0D6F]+(?:[-/][A-Za-z0-9\u0D66-\u0D6F]+)*$/.test(v))return "";
+  if(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(v)||/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(v))return ""; /* date */
+  if(isYearToken(v)&&!opts.explicit)return "";    /* a bare year is not a roll */
+  if(opts.unlabelled){
+    if(/^\d+\/\d+$/.test(v))return "";            /* marks fraction 45/50 */
+    if(/^\d+$/.test(v)&&v.length>8)return "";     /* phone / long id, not a roll */
+    if(v.length>14)return "";
+  }
+  return v;                                       /* kept exactly as written */
+}
+/* Labelled roll in any text: "Roll No: 12A", "R.No.12", "Reg No BTH-12",
+   "റോൾ നമ്പർ: 12". Returns "" when there is no clear label. */
+function rollFromLabelledText(text){
+  var str=String(text||"");
+  var re=new RegExp("(^|[^A-Za-z\\u0D00-\\u0D7F])("+ROLL_LABEL_SRC+")\\s*[:#\\-–—]?\\s*"+
+    "([A-Za-z0-9\\u0D66-\\u0D6F]+(?:[-/][A-Za-z0-9\\u0D66-\\u0D6F]+)*)(\\s[A-Za-z])?"+
+    "(?=$|[^A-Za-z0-9\\u0D66-\\u0D6F])","gi");
+  var m;
+  while((m=re.exec(str))!==null){
+    var label=m[2]||"",candidate=truncateRollCandidate(m[3]||"");
+    var rest=str.slice(m.index+m[0].length);
+    if(/^[:.]\d/.test(rest))continue;             /* 3:16 verse / 12.5 marks */
+    var explicit=/(no|number|num|നമ്പർ|നം)/i.test(label);
+    var v=validRollCandidate(candidate,{labelled:true,explicit:explicit});
+    if(!v)continue;
+    if(m[4])v=validRollCandidate(candidate+m[4].trim(),{labelled:true,explicit:explicit})||v;
+    return v;
+  }
+  return "";
+}
+function truncateRollCandidate(candidate){
+  var parts=String(candidate||"").split(/([-\/])/);
+  /* parts: [seg, sep, seg, sep, seg…] — drop trailing name/title
+     segments ("12-Anu" -> "12"), keep "BTH-12" / "2023/BTH/012". */
+  while(parts.length>2){
+    var last=parts[parts.length-1];
+    if(/^[A-Za-z]{2,}$/.test(last))parts=parts.slice(0,-2);
+    else break;
+  }
+  return parts.join("");
+}
+function stripLabelledRoll(text){
+  return String(text||"").replace(new RegExp(
+    "(^|[^A-Za-z\\u0D00-\\u0D7F])("+ROLL_LABEL_SRC+")\\s*[:#\\-–—]?\\s*"+
+    "([A-Za-z0-9\\u0D66-\\u0D6F]+(?:[-/][A-Za-z0-9\\u0D66-\\u0D6F]+)*)","gi"),
+    function(full,prefix,label,candidate){
+      var kept=truncateRollCandidate(candidate);
+      var rest=candidate.slice(kept.length);
+      return prefix+" "+rest;
+    });
+}
+var BIBLE_BOOK_WORDS={};
+BOOKS.forEach(function(b){b.toLowerCase().split(/\s+/).forEach(function(w){
+  if(w.length>2)BIBLE_BOOK_WORDS[w]=true})});
+function isPureRollToken(tok){
+  return !!validRollCandidate(tok,{unlabelled:true})&&
+    /^[A-Za-z0-9\u0D66-\u0D6F]+(?:[-/][A-Za-z0-9\u0D66-\u0D6F]+)*$/.test(String(tok||""));
+}
+function rollLabelText(roll,lang){
+  return ((lang||uiLang)==="ml"?"റോൾ ":"Roll ")+roll;
+}
 function cleanFileBase(name){
-  var base=String(name||"").split(/[\\/]/).pop()
+  var base=stripLabelledRoll(String(name||"").split(/[\\/]/).pop())
     .replace(/\.[a-z0-9]{2,5}$/i,"")
     .replace(/[_+]+/g," ")
-    .replace(/\b(roll|reg|registration|adm|admission)\s*(no|number|#)?\s*[:#-]?\s*\d+\b/gi," ")
+    .replace(/\b(19|20)\d\d\s*[-/]\s*\d{2,4}\b/g," ")
     .replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g," ")
     .replace(/\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/g," ")
     .replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\s+\d{4}\b/gi," ")
@@ -1567,78 +1718,162 @@ function isSubjectish(str){
   return tokens.some(function(tok){return NON_NAME_WORDS[tok]});
 }
 function guessFromFilename(name){
+  var labelledRoll=rollFromLabelledText(String(name||"").replace(/[_+]+/g," "));
   var base=cleanFileBase(name);
-  if(!base||isGenericBase(base))return{};
+  if(!base||isGenericBase(base))return labelledRoll?{rollNo:labelledRoll}:{};
+  var rollNo=labelledRoll;
+  function out(o){if(rollNo&&!o.rollNo)o.rollNo=rollNo;return o}
   var parts=base.split(/\s+[-–—|:]\s+/).map(function(p){return p.trim()}).filter(Boolean);
+  /* "Anu-12-Christology" (no spaces): use the hyphen segments when a
+     roll number sits between the name and the subject, or when a
+     labelled roll was already stripped from one end. */
+  if(parts.length<2){
+    var hp=base.split(/\s*[-–—]\s*/).map(function(p){return p.trim()}).filter(Boolean);
+    if(hp.length>=3&&isPureRollToken(hp[1])&&personNameFrom(hp[0],true))parts=hp;
+    else if(hp.length>=2&&labelledRoll)parts=hp;
+  }
+  /* Drop year / marks / page segments — never a roll number. */
+  parts=parts.filter(function(part){
+    return !isYearToken(part)&&!/^\d+\s*\/\s*\d+$/.test(part)&&
+      !/^(page|p\.?|marks?|score|total)\s*[:#-]?\s*\d+(\s*\/\s*\d+)?$/i.test(part);
+  });
   if(parts.length>=2){
-    var left=parts[0],rest=parts.slice(1).join(" - ");
-    /* Strip a leading/trailing roll number from the name side. */
-    var leftClean=left.replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
-    var who=personNameFrom(leftClean,true);
-    if(who&&(leftClean.split(/\s+/).length>=2||isSubjectish(rest)))
-      return{student:who,title:cleanGuessTitle(rest,who)};
-    if(parts.length===2){
-      var rightClean=parts[1].replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
-      var whoRight=personNameFrom(rightClean,false);
-      /* Reversed "Luke 15 - Anu Thomas" / "Christology - Anu Thomas":
-         only when the left side is clearly a title/subject. */
-      if(whoRight&&isSubjectish(left))
-        return{student:whoRight,title:cleanGuessTitle(left,whoRight)};
+    if(!rollNo){
+      /* Name - Roll - Subject */
+      for(var i=1;i<parts.length-1;i++){
+        if(isPureRollToken(parts[i])&&
+           personNameFrom(parts[0].replace(/^\d+\s+/,"").replace(/\s+\d+$/,""),true)){
+          rollNo=validRollCandidate(parts[i],{unlabelled:true});
+          parts.splice(i,1);break;
+        }
+      }
     }
-    return{title:cleanGuessTitle(base,"")};
+    if(!rollNo&&parts.length>=2&&isPureRollToken(parts[0])){
+      /* Roll - Name (- Subject) */
+      var afterName=personNameFrom(parts[1],true);
+      if(afterName&&(parts.length>=3||parts[1].split(/\s+/).length>=2)){
+        rollNo=validRollCandidate(parts[0],{unlabelled:true});parts.splice(0,1);
+      }
+    }
+    if(!rollNo&&parts.length>=2&&isPureRollToken(parts[parts.length-1])){
+      /* Name - Roll (a subject/title before a number is not enough:
+         "Christology - 12" / "Luke - 15" stay titles) */
+      if(personNameFrom(parts[0].replace(/^\d+\s+/,""),false)){
+        rollNo=validRollCandidate(parts[parts.length-1],{unlabelled:true});
+        parts.pop();
+      }
+    }
+    if(parts.length>=2){
+      var left=parts[0],rest=parts.slice(1).join(" - ");
+      /* Strip a leading/trailing roll number from the name side. */
+      var leftClean=left.replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
+      var who=personNameFrom(leftClean,true);
+      if(who&&(leftClean.split(/\s+/).length>=2||isSubjectish(rest)))
+        return out({student:who,title:cleanGuessTitle(rest,who)});
+      if(parts.length===2){
+        var rightClean=parts[1].replace(/^\d+\s+/,"").replace(/\s+\d+$/,"");
+        var whoRight=personNameFrom(rightClean,false);
+        /* Reversed "Luke 15 - Anu Thomas" / "Christology - Anu Thomas":
+           only when the left side is clearly a title/subject. */
+        if(whoRight&&isSubjectish(left))
+          return out({student:whoRight,title:cleanGuessTitle(left,whoRight)});
+      }
+      return out({title:cleanGuessTitle(parts.join(" - "),"")});
+    }
+    base=parts[0]||base;
   }
   var tokens=base.split(/\s+/);
+  if(!rollNo){
+    /* "Anu Thomas 12 Christology" / "Anu 12A New Testament": a number
+       between a person-like name and a subject word. A verse such as
+       "John 3 16" has no subject word after the number, so it is
+       left alone. */
+    for(var t=1;t<tokens.length-1;t++){
+      if(!isPureRollToken(tokens[t]))continue;
+      var prefix=tokens.slice(0,t).join(" ");
+      var suffixHasSubject=tokens.slice(t+1).some(function(tok){
+        return NON_NAME_WORDS[tok.toLowerCase().replace(/\.$/,"")]});
+      var suffixStartsDigit=/^\d/.test(tokens[t+1]||"");
+      /* A lone Bible-book word before the number is a verse/chapter
+         ("John 3 assignment"), not a student; "James Thomas 12 …"
+         (two name tokens) still counts. */
+      var prefixIsBook=t===1&&
+        !!BIBLE_BOOK_WORDS[tokens[0].toLowerCase().replace(/\.$/,"")];
+      if(suffixHasSubject&&!suffixStartsDigit&&!prefixIsBook&&
+         personNameFrom(prefix,true)){
+        rollNo=validRollCandidate(tokens[t],{unlabelled:true});
+        tokens.splice(t,1);base=tokens.join(" ");break;
+      }
+    }
+  }
+  if(!rollNo&&tokens.length>=3&&isPureRollToken(tokens[tokens.length-1])){
+    /* "Anu Thomas 12" (two name tokens + number; "Luke 15" is one
+       token + chapter and is not treated as a roll). */
+    var namePrefix=tokens.slice(0,-1).join(" ");
+    if(personNameFrom(namePrefix,false)){
+      rollNo=validRollCandidate(tokens[tokens.length-1],{unlabelled:true});
+      tokens.pop();base=tokens.join(" ");
+    }
+  }
   while(tokens.length&&/^\d+$/.test(tokens[0]))tokens=tokens.slice(1);
-  if(!tokens.length)return{};
+  if(!tokens.length)return out({});
   /* "Anu Thomas assignment" — drop generic suffix words first. */
   var core=tokens.slice();
   while(core.length>1&&/^(assignment|essay|paper|project|exam|test|notes?)$/i
       .test(core[core.length-1]))core=core.slice(0,-1);
   if(core.length<tokens.length){
     var whoSuffix=personNameFrom(core.join(" "),true);
-    if(whoSuffix)return{student:whoSuffix,title:""};
+    if(whoSuffix)return out({student:whoSuffix,title:""});
     /* e.g. "Anu Thomas New Testament Assignment": fall through to
        the subject-boundary scan below. */
   }
   if(/^(assignment|essay|paper|project)$/i.test(tokens[0])&&tokens.length>1){
     var whoAfter=personNameFrom(tokens.slice(1).join(" "),false);
-    if(whoAfter)return{student:whoAfter,title:""};
+    if(whoAfter)return out({student:whoAfter,title:""});
   }
   var boundary=-1;
-  for(var i=0;i<tokens.length;i++){
-    var bare=tokens[i].toLowerCase().replace(/\.$/,"");
-    if(/\d/.test(tokens[i])||NON_NAME_WORDS[bare]){boundary=i;break}
+  for(var i2=0;i2<tokens.length;i2++){
+    var bare=tokens[i2].toLowerCase().replace(/\.$/,"");
+    if(/\d/.test(tokens[i2])||NON_NAME_WORDS[bare]){boundary=i2;break}
   }
-  if(boundary===0)return{title:cleanGuessTitle(base,"")};
+  if(boundary===0)return out({title:cleanGuessTitle(base,"")});
   if(boundary>0){
-    if(boundary>4)return{title:cleanGuessTitle(base,"")};
-    var prefix=tokens.slice(0,boundary).join(" ");
-    var whoPrefix=personNameFrom(prefix,true);
+    if(boundary>4)return out({title:cleanGuessTitle(base,"")});
+    var prefix2=tokens.slice(0,boundary).join(" ");
+    var whoPrefix=personNameFrom(prefix2,true);
     var restTitle=tokens.slice(boundary).join(" ");
     if(whoPrefix&&(boundary>=2||(isSubjectish(restTitle)&&!/^\d/.test(restTitle))))
-      return{student:whoPrefix,title:cleanGuessTitle(restTitle,whoPrefix)};
-    return{title:cleanGuessTitle(base,"")};
+      return out({student:whoPrefix,title:cleanGuessTitle(restTitle,whoPrefix)});
+    return out({title:cleanGuessTitle(base,"")});
   }
   /* No subject word at all: 2-4 tokens is a name, 1 token or a long
      phrase stays a title (not confident enough to call a student). */
   if(tokens.length>=2&&tokens.length<=4){
     var whoAll=personNameFrom(base,true);
-    if(whoAll)return{student:whoAll,title:""};
+    if(whoAll)return out({student:whoAll,title:""});
   }
-  return{title:cleanGuessTitle(base,"")};
+  return out({title:cleanGuessTitle(base,"")});
 }
-function applyAutoGuess(a,guess,source){
+function rollFromFilename(name){
+  return guessFromFilename(name).rollNo||"";
+}
+function applyAutoGuess(a,guess,source,only){
   if(!a||!guess)return false;
+  function allowed(k){return !only||only.indexOf(k)>=0}
   var changed=false;
-  if(guess.student&&!String(a.student||"").trim()){
+  if(allowed("student")&&guess.student&&!String(a.student||"").trim()){
     a.student=guess.student;a.studentAutoSource=source||"filename";changed=true;
   }
-  if(guess.title&&!String(a.title||"").trim()&&
+  if(allowed("rollNo")&&guess.rollNo&&!String(a.rollNo||"").trim()){
+    a.rollNo=guess.rollNo;a.rollAutoSource=source||"filename";
+    a.rollNotFound=false;changed=true;
+  }
+  if(allowed("title")&&guess.title&&!String(a.title||"").trim()&&
      guess.title.toLowerCase()!==String(a.student||"").toLowerCase()){
     a.title=guess.title;changed=true;
   }
-  if(guess.subject&&!String(a.subject||"").trim()){a.subject=guess.subject;changed=true}
-  if(guess.course&&!String(a.course||"").trim()){a.course=guess.course;changed=true}
+  if(allowed("subject")&&guess.subject&&!String(a.subject||"").trim()){a.subject=guess.subject;changed=true}
+  if(allowed("course")&&guess.course&&!String(a.course||"").trim()){a.course=guess.course;changed=true}
   return changed;
 }
 function renderStudentAutoHint(){
@@ -1647,13 +1882,41 @@ function renderStudentAutoHint(){
   if(!a||!a.student||!a.studentAutoSource){el.hidden=true;el.textContent="";return}
   var en={filename:"Auto-filled from file name — please check",
     pdf:"Auto-filled from PDF details — please check",
-    firstpage:"Auto-filled from first page — please check"}[a.studentAutoSource];
+    firstpage:"Auto-filled from first pages — please check"}[a.studentAutoSource];
   var ml={filename:"ഫയൽ പേരിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക",
     pdf:"PDF വിവരങ്ങളിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക",
-    firstpage:"ആദ്യ പേജിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക"}[a.studentAutoSource];
+    firstpage:"ആദ്യ പേജുകളിൽ നിന്ന് സ്വയം ചേർത്തു — പരിശോധിക്കുക"}[a.studentAutoSource];
   if(!en){el.hidden=true;return}
   el.hidden=false;
   el.textContent="✨ "+(uiLang==="ml"?ml+" · "+en:en+" · "+ml);
+}
+function renderRollAutoHint(){
+  var el=$("rollAutoHint");if(!el)return;
+  var a=cur();
+  el.classList.remove("notfound");
+  if(!a){el.hidden=true;el.textContent="";return}
+  if(a.rollNo&&a.rollAutoSource){
+    var en={filename:"Auto-filled roll number from file name — please check",
+      pdf:"Auto-filled roll number from PDF details — please check",
+      firstpage:"Auto-filled roll number from first pages — please check"}[a.rollAutoSource];
+    var ml={filename:"ഫയൽ പേരിൽ നിന്ന് റോൾ നമ്പർ സ്വയം ചേർത്തു — പരിശോധിക്കുക",
+      pdf:"PDF വിവരങ്ങളിൽ നിന്ന് റോൾ നമ്പർ സ്വയം ചേർത്തു — പരിശോധിക്കുക",
+      firstpage:"ആദ്യ പേജുകളിൽ നിന്ന് റോൾ നമ്പർ സ്വയം ചേർത്തു — പരിശോധിക്കുക"}[a.rollAutoSource];
+    if(!en){el.hidden=true;return}
+    el.hidden=false;
+    el.textContent="✨ "+(uiLang==="ml"?ml+" · "+en:en+" · "+ml);
+    return;
+  }
+  if(!a.rollNo&&a.rollNotFound){
+    el.hidden=false;el.classList.add("notfound");
+    var enN="Roll number not found — please type it above. "+
+      "A handwritten roll number in a scanned PDF can't be read automatically.";
+    var mlN="റോൾ നമ്പർ കണ്ടെത്തിയില്ല — മുകളിൽ ടൈപ്പ് ചെയ്യുക. "+
+      "സ്കാൻ ചെയ്ത PDF-ലെ കൈയെഴുത്ത് റോൾ നമ്പർ സ്വയം വായിക്കാനാവില്ല.";
+    el.textContent="⚠ "+(uiLang==="ml"?mlN+" · "+enN:enN+" · "+mlN);
+    return;
+  }
+  el.hidden=true;el.textContent="";
 }
 function refreshAfterAutoFill(a){
   if(a&&cur()&&a.id===cur().id){syncDetails();renderQueue();updateReaderHead()}
@@ -1662,6 +1925,12 @@ function refreshAfterAutoFill(a){
 /* PDF metadata author/title — only when clearly person-like. */
 function guessFromPdfMetadata(info){
   if(!info)return{};
+  var out={},labelledRoll="";
+  Object.keys(info).forEach(function(k){
+    if(labelledRoll)return;
+    var v=info[k];
+    if(typeof v==="string")labelledRoll=rollFromLabelledText(v);
+  });
   var author=String(info.Author||info.author||"").trim();
   if(author&&!/(microsoft|adobe|scanner|camscanner|whatsapp|unknown|user|admin|windows|iphone|android|samsung|google|docs|word|creator|producer)/i.test(author)){
     var candidate=author;
@@ -1671,15 +1940,18 @@ function guessFromPdfMetadata(info){
       var bits=candidate.split(",").map(function(x){return x.trim()}).filter(Boolean);
       if(bits.length===2)candidate=bits[1]+" "+bits[0];
     }
-    var who=personNameFrom(candidate,false);
-    if(who)return{student:who};
+    var who=personNameFrom(cleanFileBase(candidate),false);
+    if(who)out.student=who;
   }
   var title=String(info.Title||info.title||"").trim();
   if(title&&!isGenericBase(cleanFileBase(title))){
     var guess=guessFromFilename(title);
-    if(guess.student||guess.title)return guess;
+    if(guess.student&&!out.student)out.student=guess.student;
+    if(guess.title)out.title=guess.title;
+    if(guess.rollNo)out.rollNo=guess.rollNo;
   }
-  return{};
+  if(labelledRoll)out.rollNo=labelledRoll;
+  return out;
 }
 /* Typed first-page text: labelled lines first, then a prominent
    name-like line near the top. Lines may be strings or {text}. */
@@ -1692,13 +1964,27 @@ function extractFromTextLines(lines){
   var nameLabelOnly=/^(student\s*name|name\s*of\s*(the\s+)?student|submitted\s+by|prepared\s+by|written\s+by|student|name|വിദ്യാർത്ഥിയുടെ\s*പേര്|പേര്|വിദ്യാർത്ഥി)\s*[:\-–—]?\s*$/i;
   var subjectLabel=/^(subject|വിഷയം)\s*[:\-–—]\s*(.+)$/i;
   var courseLabel=/^(class|course|ക്ലാസ്)\s*[:\-–—]\s*(.+)$/i;
+  var rollLabelOnly=new RegExp("^\\s*("+ROLL_LABEL_SRC+")\\s*[:#\\-–—]?\\s*$","i");
   function cleanValue(v){
     return String(v||"").split(",")[0]
-      .split(/\b(roll|class|course|subject|date)\b/i)[0]
+      .split(/\b(roll|reg|registration|register|admission|admn|class|course|subject|date)\b|റോൾ|രജിസ്റ്റർ|രജിസ്ട്രേഷൻ|അഡ്മിഷൻ/i)[0]
       .replace(/\s+\d+\s*$/,"").trim();
   }
-  for(var i=0;i<Math.min(texts.length,20);i++){
+  for(var i=0;i<Math.min(texts.length,60);i++){
     var line=texts[i],m;
+    if(!out.rollNo){
+      var labelled=rollFromLabelledText(line);
+      if(labelled)out.rollNo=labelled;
+      else if(rollLabelOnly.test(line)&&texts[i+1]){
+        /* "Roll No:" on one line, the value on the next. */
+        var next=texts[i+1].trim();
+        var nv=validRollCandidate(next.replace(/\s+/g,""),
+          {labelled:true,explicit:true});
+        if(nv&&/^[A-Za-z0-9\u0D66-\u0D6F][A-Za-z0-9\u0D66-\u0D6F\s\-\/]*$/.test(next)&&
+           next.split(/\s+/).length<=2)out.rollNo=nv;
+      }
+    }
+    if(i>=20)continue;
     if(!out.student&&(m=line.match(nameLabel))){
       var who=personNameFrom(cleanValue(m[m.length-1]),true);
       if(who)out.student=who;
@@ -1743,26 +2029,243 @@ function pdfTextLines(textContent){
       .replace(/\s+([:,.])/g,"$1").replace(/\s+/g," ").trim();
   }).filter(Boolean);
 }
-/* Metadata first, then first-page text; each fills only blanks, so
-   a file-name pick (applied before loading) always wins. */
-function extractPdfDetails(pdf,a){
+function extractPdfDetails(pdf,a,opts){
+  opts=opts||{};
+  var only=opts.only||null;
   var chain=Promise.resolve();
   if(pdf.getMetadata)chain=chain.then(function(){
     return pdf.getMetadata().then(function(meta){
-      if(applyAutoGuess(a,guessFromPdfMetadata(meta&&meta.info),"pdf"))
+      var info=(meta&&meta.info)||{};
+      /* Remember metadata + typed text so a later rescan (even from
+         a backup file, where the original PDF is not stored) can
+         still fill missing name / roll number / title. */
+      if(info.Title)a.pdfMetaTitle=String(info.Title).slice(0,300);
+      if(info.Author)a.pdfMetaAuthor=String(info.Author).slice(0,300);
+      if(applyAutoGuess(a,guessFromPdfMetadata(info),"pdf",only))
         refreshAfterAutoFill(a);
     }).catch(function(){});
   });
   chain=chain.then(function(){
-    if(a.student&&a.subject)return null;
-    return pdf.getPage(1).then(function(page){
-      return page.getTextContent();
-    }).then(function(tc){
-      if(applyAutoGuess(a,extractFromTextLines(pdfTextLines(tc)),"firstpage"))
+    var pageCount=Math.min(2,pdf.numPages||1),lines=[],seq=Promise.resolve();
+    for(var n=1;n<=pageCount;n++)(function(n){
+      seq=seq.then(function(){
+        return pdf.getPage(n).then(function(page){
+          return page.getTextContent();
+        }).then(function(tc){
+          lines=lines.concat(pdfTextLines(tc));
+        }).catch(function(){});
+      });
+    })(n);
+    return seq.then(function(){
+      if(lines.length)a.pdfText=lines.join("\n").slice(0,12000);
+      if(applyAutoGuess(a,extractFromTextLines(lines),"firstpage",only))
         refreshAfterAutoFill(a);
-    }).catch(function(){});
+    });
   });
   return chain.catch(function(){});
+}
+
+/* ---------------- rescan for name & roll number ----------------
+   Rescanning fills only missing student name / roll number / title,
+   from the stored file name(s), PDF metadata and typed text of the
+   first two pages (stored text, or the stored original PDF where it
+   is still on the device). Comments, marks, status and Evaluation
+   done are never touched, and a value the tutor typed is never
+   overwritten. Handwritten scanned pages have no text layer, so
+   those assignments are listed as needing a manual roll number. */
+var rescanBusy=false;
+function renderRescanButtons(progressText){
+  var ml=uiLang==="ml";
+  var allLabel=progressText||(ml?
+    "പേരിനും റോൾ നമ്പറിനും എല്ലാം വീണ്ടും സ്കാൻ ചെയ്യുക":
+    "Rescan all for name & roll number");
+  ["rescanAllText","rescanAllMenuText"].forEach(function(id){
+    var el=$(id);if(el)el.textContent=allLabel});
+  ["rescanAllBtn","rescanAllMenuBtn"].forEach(function(id){
+    var el=$(id);if(el)el.disabled=rescanBusy});
+  var one=$("rescanOneText");
+  if(one)one.textContent=progressText||(ml?
+    "പേരിനും റോൾ നമ്പറിനും ഈ ഫയൽ വീണ്ടും സ്കാൻ ചെയ്യുക":
+    "Rescan this file for name & roll number");
+  var oneBtn=$("rescanOneBtn");
+  if(oneBtn)oneBtn.disabled=rescanBusy;
+}
+function assignmentFileNames(a){
+  var names=[],seen={};
+  function add(n){
+    n=String(n||"").trim();
+    if(!n||/^blank$/i.test(n))return;
+    n=n.replace(/\s+·\s+p\.\d+$/,"");
+    var key=n.toLowerCase();
+    if(seen[key])return;seen[key]=true;names.push(n);
+  }
+  add(a.pdfName);
+  (a.fileFingerprints||[]).forEach(function(fp){add(fp&&fp.name)});
+  (a.pages||[]).forEach(function(pg){add(pg&&pg.name)});
+  return names;
+}
+function rescanAssignment(a){
+  var before={student:String(a.student||"").trim(),
+    rollNo:String(a.rollNo||"").trim(),title:String(a.title||"").trim()};
+  var only=["student","rollNo","title"];
+  assignmentFileNames(a).forEach(function(name){
+    applyAutoGuess(a,guessFromFilename(name),"filename",only);
+  });
+  if(a.pdfMetaTitle||a.pdfMetaAuthor)
+    applyAutoGuess(a,guessFromPdfMetadata(
+      {Title:a.pdfMetaTitle||"",Author:a.pdfMetaAuthor||""}),"pdf",only);
+  if(a.pdfText)
+    applyAutoGuess(a,extractFromTextLines(String(a.pdfText).split(/\n/)),
+      "firstpage",only);
+  function finish(){
+    a.rollNotFound=!String(a.rollNo||"").trim();
+    return{assignment:a,
+      rollFound:!before.rollNo&&!!String(a.rollNo||"").trim(),
+      nameFound:!before.student&&!!String(a.student||"").trim(),
+      titleFound:!before.title&&!!String(a.title||"").trim(),
+      missingRoll:!String(a.rollNo||"").trim(),
+      missingName:!String(a.student||"").trim()};
+  }
+  var needsPdf=!String(a.student||"").trim()||!String(a.rollNo||"").trim()||
+    !String(a.title||"").trim()||!a.pdfText;
+  if(!needsPdf||!a.pdfBlob||!window.pdfjsLib)
+    return Promise.resolve(finish());
+  try{
+    pdfjsLib.GlobalWorkerOptions.workerSrc=
+      "vendor/pdf.worker.min.js";
+  }catch(e){}
+  return a.pdfBlob.arrayBuffer().then(function(buf){
+    return pdfjsLib.getDocument({data:buf}).promise;
+  }).then(function(pdf){
+    return extractPdfDetails(pdf,a,{only:only}).then(function(){
+      if(pdf.destroy)pdf.destroy();
+    });
+  }).catch(function(){}).then(finish);
+}
+function rescanSummaryBody(summary){
+  var ml=uiLang==="ml";
+  var body="<p>"+
+    L("Scanned: ","സ്കാൻ ചെയ്തത്: ")+"<b>"+summary.scanned+"</b><br>"+
+    L("Roll number now present: ","ഇപ്പോൾ റോൾ നമ്പർ ഉള്ളത്: ")+"<b>"+
+      summary.rollPresent+" / "+summary.scanned+"</b> ("+
+      L("newly found in this scan: ","ഈ സ്കാനിൽ പുതുതായി കണ്ടെത്തിയത്: ")+
+      summary.rollFound+")<br>"+
+    L("Student name now present: ","ഇപ്പോൾ വിദ്യാർത്ഥിയുടെ പേര് ഉള്ളത്: ")+"<b>"+
+      summary.namePresent+" / "+summary.scanned+"</b> ("+
+      L("newly found in this scan: ","ഈ സ്കാനിൽ പുതുതായി കണ്ടെത്തിയത്: ")+
+      summary.nameFound+")</p>";
+  if(summary.missingRoll.length){
+    body+="<p><b>"+L("Roll number not found — please type it manually ("+
+      summary.missingRoll.length+"):",
+      "റോൾ നമ്പർ കണ്ടെത്തിയില്ല — സ്വയം ടൈപ്പ് ചെയ്യുക ("+
+      summary.missingRoll.length+"):")
+      +"</b></p><ul class=\"rescanlist\">"+
+      summary.missingRoll.slice(0,50).map(function(a){
+        return "<li><b>"+esc(assignmentName(a))+"</b>"+
+          (a.title&&a.student?" — "+esc(a.title):"")+
+          (a.pdfName?"<br>"+esc(a.pdfName):"")+
+          " · "+esc(statusLabel(a.status))+"</li>"}).join("")+"</ul>"+
+      (summary.missingRoll.length>50?
+        "<p>+"+(summary.missingRoll.length-50)+" "+
+          L("more","കൂടുതൽ")+"</p>":"")+
+      "<p>"+L("A roll number that is only handwritten on a scanned page "+
+        "can't be read automatically — it is never guessed.",
+        "സ്കാൻ ചെയ്ത പേജിൽ കൈയെഴുത്തായി മാത്രമുള്ള റോൾ നമ്പർ സ്വയം "+
+        "വായിക്കാനാവില്ല — അത് ഒരിക്കലും ഊഹിക്കുന്നില്ല.")+"</p>";
+  }else{
+    body+="<p>✓ "+L("Every scanned assignment now has a roll number.",
+      "സ്കാൻ ചെയ്ത എല്ലാ അസൈൻമെന്റുകൾക്കും ഇപ്പോൾ റോൾ നമ്പർ ഉണ്ട്.")+"</p>";
+  }
+  return body;
+}
+function rescanAllAssignments(){
+  if(rescanBusy)return Promise.resolve(null);
+  var list=assignments.filter(function(a){return !isPristine(a)});
+  if(!list.length){
+    toast(L("No assignments to rescan yet","വീണ്ടും സ്കാൻ ചെയ്യാൻ അസൈൻമെന്റുകളില്ല"));
+    return Promise.resolve(null);
+  }
+  rescanBusy=true;closeSheets();renderRescanButtons();
+  var summary={scanned:list.length,rollFound:0,nameFound:0,titleFound:0,
+    rollPresent:0,namePresent:0,missingRoll:[]};
+  var chain=Promise.resolve();
+  list.forEach(function(a,i){
+    chain=chain.then(function(){
+      var label=L("Rescanning ","വീണ്ടും സ്കാൻ ചെയ്യുന്നു ")+(i+1)+" / "+
+        list.length+" — "+assignmentName(a);
+      setProgress(i/list.length,label);renderRescanButtons(label);
+      return rescanAssignment(a).then(function(r){
+        if(r.rollFound)summary.rollFound++;
+        if(r.nameFound)summary.nameFound++;
+        if(r.titleFound)summary.titleFound++;
+        if(!r.missingRoll)summary.rollPresent++;
+        else summary.missingRoll.push(a);
+        if(!r.missingName)summary.namePresent++;
+      });
+    });
+  });
+  return chain.then(function(){
+    rescanBusy=false;setProgress(null,"");renderRescanButtons();
+    renderQueue();syncDetails();updateReaderHead();
+    lastSavedJson="";saveNow();scheduleSave();
+    var buttons=[{id:"ok",label:L("OK","ശരി"),cls:"primary",focus:true}];
+    if(summary.missingRoll.length)
+      buttons.unshift({id:"openFirst",
+        label:L("Open first needing a roll number",
+          "റോൾ നമ്പർ വേണ്ട ആദ്യത്തേത് തുറക്കുക"),cls:"primary",focus:true});
+    return showModal(L("Rescan complete","വീണ്ടും സ്കാൻ പൂർത്തിയായി"),
+      rescanSummaryBody(summary),buttons).then(function(choice){
+        if(choice==="openFirst"&&summary.missingRoll.length)
+          switchTo(summary.missingRoll[0].id,"details");
+        return summary;
+      });
+  }).catch(function(e){
+    rescanBusy=false;setProgress(null,"");renderRescanButtons();
+    toast(L("Rescan stopped: ","വീണ്ടും സ്കാൻ നിർത്തി: ")+(e.message||e));
+    return summary;
+  });
+}
+function rescanOneAssignment(target){
+  if(rescanBusy)return Promise.resolve(null);
+  var a=target||cur();if(!a)return Promise.resolve(null);
+  rescanBusy=true;renderRescanButtons();
+  setProgress(0.3,L("Rescanning ","വീണ്ടും സ്കാൻ ചെയ്യുന്നു ")+assignmentName(a));
+  return rescanAssignment(a).then(function(r){
+    rescanBusy=false;setProgress(null,"");renderRescanButtons();
+    renderQueue();
+    if(cur()&&a.id===cur().id){syncDetails();updateReaderHead()}
+    lastSavedJson="";saveNow();scheduleSave();
+    var body;
+    if(a.rollNo){
+      body="<p>✓ <b>"+esc(rollLabelText(a.rollNo))+"</b>"+
+        (r.rollFound?L(" — found in this scan."," — ഈ സ്കാനിൽ കണ്ടെത്തി."):
+          L(" — already saved; rescan kept it as it was.",
+            " — ഇതിനകം സൂക്ഷിച്ചിരുന്നു; വീണ്ടും സ്കാൻ അത് മാറ്റിയില്ല."))+"</p>";
+    }else{
+      body="<p>⚠ <b>"+L("Roll number not found","റോൾ നമ്പർ കണ്ടെത്തിയില്ല")+
+        "</b></p><p>"+L("No roll number was found in the file name, PDF details "+
+        "or typed text of the first pages. A handwritten roll number in a "+
+        "scanned PDF can't be read automatically — please type it in the "+
+        "Roll number field.",
+        "ഫയൽ പേരിലും PDF വിവരങ്ങളിലും ആദ്യ പേജുകളിലെ ടൈപ്പ് ചെയ്ത "+
+        "വാചകത്തിലും റോൾ നമ്പർ കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത PDF-ലെ "+
+        "കൈയെഴുത്ത് റോൾ നമ്പർ സ്വയം വായിക്കാനാവില്ല — റോൾ നമ്പർ "+
+        "ഫീൽഡിൽ ടൈപ്പ് ചെയ്യുക.")+"</p>";
+    }
+    if(r.nameFound)body+="<p>"+L("Student name found: ","വിദ്യാർത്ഥിയുടെ പേര് കണ്ടെത്തി: ")+
+      "<b>"+esc(a.student)+"</b></p>";
+    return showModal(L("Rescan complete","വീണ്ടും സ്കാൻ പൂർത്തിയായി"),body,[
+      {id:"details",label:L("Open details","വിവരങ്ങൾ തുറക്കുക"),cls:"primary",focus:true},
+      {id:"ok",label:L("OK","ശരി")}
+    ]).then(function(choice){
+      if(choice==="details")switchTo(a.id,"details");
+      return r;
+    });
+  }).catch(function(e){
+    rescanBusy=false;setProgress(null,"");renderRescanButtons();
+    toast(L("Rescan stopped: ","വീണ്ടും സ്കാൻ നിർത്തി: ")+(e.message||e));
+    return null;
+  });
 }
 
 /* ---------------- linked Google Drive folder ----------------
@@ -1968,7 +2471,7 @@ function renderDriveSheet(){
   $("driveSheetTitle").textContent="📁 "+
     (linkedFolder.name||(ml?"Drive ഫോൾഡർ":"Drive folder"));
   var refreshBtn='<button type="button" class="btn" id="driveRefreshBtn">↻ '+
-    (ml?"വീണ്ടും വായിക്കുക":"Refresh")+'</button>';
+    (ml?"വീണ്ടും വായിക്കുക / ഫോൾഡർ സ്കാൻ ചെയ്യുക":"Refresh / rescan folder")+'</button>';
   if(driveSheetState.status==="loading"){
     body.innerHTML='<div class="driveempty"><span class="big" aria-hidden="true">📁</span>'+
       (ml?"ഫോൾഡർ വായിക്കുന്നു…":"Reading the folder…")+'</div>';
@@ -1993,16 +2496,21 @@ function renderDriveSheet(){
       '</div>';
   }else{
     html+='<p class="hint" style="margin:0 2px 12px">'+
-      (ml?"ഇറക്കുമതി ചെയ്യാൻ ഒരു ഫയൽ തൊടുക.":"Tap a file to import it.")+'</p>';
+      (ml?"ഇറക്കുമതി ചെയ്യാൻ ഒരു ഫയൽ തൊടുക. ഫയൽ പേരിൽ നിന്ന് കണ്ടെത്തിയ പേരും റോൾ നമ്പറും ഫയലിന് താഴെ കാണിക്കും.":
+          "Tap a file to import it. The name and roll number detected from the file name are shown under each file.")+'</p>';
     html+=files.map(function(f,i){
       var imported=!!driveImportedMatch(f);
       var meta=[formatDriveSize(f.size),formatDriveDate(f.modified)]
         .filter(Boolean).join(" · ");
       var icon=/\.pdf$/i.test(f.name)||f.mimeType==="application/pdf"?"📄":"🖼";
+      var guess=guessFromFilename(f.name);
+      var preview=[guess.student?"👤 "+guess.student:"",
+        guess.rollNo?rollLabelText(guess.rollNo):""].filter(Boolean).join(" · ");
       return '<button type="button" class="drivefile" data-drive-file="'+i+'">'+
         '<span class="dficon" aria-hidden="true">'+icon+'</span>'+
         '<span class="dfmain"><span class="dfname">'+esc(f.name)+'</span>'+
-        (meta?'<span class="dfmeta">'+esc(meta)+'</span>':"")+'</span>'+
+        (meta?'<span class="dfmeta">'+esc(meta)+'</span>':"")+
+        (preview?'<span class="dfpreview">'+esc(preview)+'</span>':"")+'</span>'+
         (imported?'<span class="pill imported">✓ '+
           (ml?"ഇറക്കുമതി ചെയ്തു":"Imported")+'</span>':"")+'</button>';
     }).join("");
@@ -2056,10 +2564,22 @@ function doDriveImport(file){
 /* Small test hooks (probe/unit checks; no UI effect). */
 window.__assignmentCheckerTest={
   guessFromFilename:guessFromFilename,
+  rollFromFilename:rollFromFilename,
+  rollFromLabelledText:rollFromLabelledText,
   extractFromTextLines:extractFromTextLines,
   guessFromPdfMetadata:guessFromPdfMetadata,
   personNameFrom:personNameFrom,
   applyAutoGuess:applyAutoGuess,
+  rescanAssignment:rescanAssignment,
+  rescanAllAssignments:rescanAllAssignments,
+  rescanOneAssignment:rescanOneAssignment,
+  correctedFilename:function(a){return correctedFilename(a||cur())},
+  evalListRows:evalListRows,
+  evalListCsvText:evalListCsvText,
+  buildEvalListXlsxBytes:buildEvalListXlsxBytes,
+  evalListFilename:evalListFilename,
+  summaryText:function(){return summaryText(true)},
+  getState:function(){return{assignments:assignments,currentId:currentId}},
   renderDriveRow:renderDriveRow,
   refreshLinkedFolder:refreshLinkedFolder,
   openDriveSheet:openDriveSheet,
@@ -2175,7 +2695,7 @@ function handleFiles(files,opts){
   });
 }
 function importFilesNow(list,fps,opts){
-  /* Auto-pick student name/title from the file name first (picker,
+  /* Auto-pick student name/roll number/title from the file name first (picker,
      drag/drop, native share and Drive import all pass through
      here); PDF metadata/first-page text only fill what is still
      blank, and a tutor-typed name is never overwritten. */
@@ -2200,6 +2720,9 @@ function importFilesNow(list,fps,opts){
       if(goodFps.length&&!a.fingerprint)
         a.fingerprint=goodFps[0].sha||goodFps[0].fnv;
       if(!a.pdfName&&list[0])a.pdfName=list[0].name;
+      /* No roll in file name / metadata / typed first pages (e.g. a
+         handwritten scanned PDF): mark it, never guess. */
+      a.rollNotFound=!String(a.rollNo||"").trim();
       a._pageHashKey="";
       cur().pageIdx=opts.keepPage?cur().pageIdx:startIdx;
       if(!opts.stayDetails)showView("reader");
@@ -2475,7 +2998,7 @@ function renderPage(){
 }
 function renderCommentsPage(){
   var a=cur(),ml=uiLang==="ml",list=allComments(),t=displayTotals();
-  var sub=[a.student,a.title,a.subject].filter(Boolean).join(" · ");
+  var sub=[a.student,a.rollNo?rollLabelText(a.rollNo):"",a.title,a.subject].filter(Boolean).join(" · ");
   var marks=((hasSimpleMarks(a)||rubricHasMarks(a))&&(t.got!=="—"||t.max!=="—"))?
     ((ml?"മാർക്ക് ":"Marks ")+t.got+" / "+t.max+(t.max!=="—"?" ("+t.pct+"%)":"")):"";
   var h="<h2>💬 "+(ml?"എല്ലാ അഭിപ്രായങ്ങളും":"All comments")+"</h2>";
@@ -3633,6 +4156,416 @@ function renderAI(){
   $("aiEvidence").value=a.ai.evidence;$("aiInclude").checked=a.ai.include;
 }
 
+
+/* ---------------- marks / evaluation cross-check list ----------------
+   Every assignment in one list, sorted by roll number then name,
+   with cross-check flags (missing roll / name / marks, duplicate
+   roll + subject). Exports a real Excel .xlsx generated offline in
+   the app (minimal OOXML writer below, no CDN) and a CSV with a
+   UTF-8 BOM that opens in Google Sheets / Excel with Malayalam
+   intact. On Android the file goes through the existing native
+   save/share bridge (Download/AssignmentChecker + share sheet);
+   on the web it downloads. */
+function totalsFor(a){
+  if(hasSimpleMarks(a)){
+    var got=a.marksGot===""||a.marksGot==null?null:(+a.marksGot||0);
+    var max=a.marksTotal===""||a.marksTotal==null?null:(+a.marksTotal||0);
+    return{got:got,max:max,pct:(got!=null&&max)?got/max*100:null};
+  }
+  if(a.rubric&&rubricHasMarks(a)){
+    var g=0,m=0;
+    RUBRIC.forEach(function(r){var v=a.rubric[r.key]||{};
+      g+=+v.got||0;m+=+v.max||0});
+    return{got:g,max:m||null,pct:m?g/m*100:null};
+  }
+  return{got:null,max:null,pct:null};
+}
+function naturalCompare(x,y){
+  var ax=String(x||"").match(/\d+|\D+/g)||[],ay=String(y||"").match(/\d+|\D+/g)||[];
+  for(var i=0;i<Math.max(ax.length,ay.length);i++){
+    if(ax[i]==null)return -1;
+    if(ay[i]==null)return 1;
+    if(/^\d+$/.test(ax[i])&&/^\d+$/.test(ay[i])){
+      var d=(+ax[i])-(+ay[i]);
+      if(d)return d;
+      if(ax[i].length!==ay[i].length)return ax[i].length-ay[i].length;
+    }else{
+      var c=ax[i].toLowerCase().localeCompare(ay[i].toLowerCase());
+      if(c)return c;
+    }
+  }
+  return 0;
+}
+function evalListRows(list){
+  var items=(list||assignments).filter(function(a){return a&&!isPristine(a)});
+  var dupKeys={};
+  items.forEach(function(a){
+    var roll=String(a.rollNo||"").trim().toLowerCase();
+    var subj=String(a.subject||a.title||"").trim().toLowerCase();
+    if(roll&&subj){
+      var key=roll+"|"+subj;
+      dupKeys[key]=(dupKeys[key]||0)+1;
+    }
+  });
+  var rows=items.map(function(a){
+    var t=totalsFor(a);
+    var flags=[];
+    if(!String(a.rollNo||"").trim())flags.push("missing-roll");
+    if(!String(a.student||"").trim())flags.push("missing-name");
+    if(t.got==null)flags.push("missing-marks");
+    else if(!t.max)flags.push("missing-total");
+    var roll=String(a.rollNo||"").trim().toLowerCase();
+    var subj=String(a.subject||a.title||"").trim().toLowerCase();
+    if(roll&&subj&&dupKeys[roll+"|"+subj]>1)flags.push("duplicate-roll-subject");
+    return{id:a.id,rollNo:String(a.rollNo||"").trim(),
+      student:String(a.student||"").trim(),course:String(a.course||"").trim(),
+      subject:String(a.subject||"").trim(),title:String(a.title||"").trim(),
+      subjectTitle:[a.subject,a.title].filter(function(v){
+        return String(v||"").trim()}).join(" · "),
+      marks:t.got,total:t.max,pct:t.pct,status:a.status,
+      comments:(a.pages||[]).reduce(function(n,pg){
+        return n+((pg.comments||[]).length)},0),
+      date:String(a.date||""),feedback:String(a.feedback||""),
+      flags:flags,assignment:a};
+  });
+  rows.sort(function(x,y){
+    if(!!x.rollNo!==!!y.rollNo)return x.rollNo?-1:1;   /* missing roll last */
+    var c=naturalCompare(x.rollNo,y.rollNo);
+    if(c)return c;
+    if(!!x.student!==!!y.student)return x.student?-1:1;
+    c=x.student.toLowerCase().localeCompare(y.student.toLowerCase());
+    if(c)return c;
+    c=x.subjectTitle.toLowerCase().localeCompare(y.subjectTitle.toLowerCase());
+    if(c)return c;
+    return String(x.date).localeCompare(String(y.date));
+  });
+  return rows;
+}
+function evalFlagLabel(code){
+  var ml=uiLang==="ml";
+  return{
+    "missing-roll":ml?"⚠ റോൾ നമ്പർ ഇല്ല":"⚠ Missing roll number",
+    "missing-name":ml?"⚠ പേര് ഇല്ല":"⚠ Missing name",
+    "missing-marks":ml?"⚠ മാർക്ക് ഇല്ല":"⚠ Missing marks",
+    "missing-total":ml?"⚠ ആകെ മാർക്ക് ഇല്ല":"⚠ Missing total marks",
+    "duplicate-roll-subject":ml?"⚠ ഒരേ റോൾ + വിഷയം വീണ്ടും":
+      "⚠ Duplicate roll + subject"
+  }[code]||code;
+}
+function evalStatusExport(status){
+  return{pending:"Pending",checking:"Checking",
+    checked:"Evaluation done"}[status]||status;
+}
+var EVAL_HEADERS=["Roll · റോൾ","Student · വിദ്യാർത്ഥി","Class · ക്ലാസ്",
+  "Subject/Title · വിഷയം/തലക്കെട്ട്","Marks · മാർക്ക്","Total · ആകെ","%",
+  "Status · നില","Comments · അഭിപ്രായങ്ങൾ","Date · തീയതി",
+  "Overall feedback · പൊതു അഭിപ്രായം","Flags · ശ്രദ്ധിക്കുക"];
+function evalRowValues(r){
+  return[r.rollNo,r.student,r.course,r.subjectTitle,
+    r.marks==null?"":r.marks,r.total==null?"":r.total,
+    r.pct==null?"":Math.round(r.pct*10)/10,
+    evalStatusExport(r.status),r.comments,r.date,r.feedback,
+    r.flags.map(function(f){
+      return{"missing-roll":"Missing roll number","missing-name":"Missing name",
+        "missing-marks":"Missing marks","missing-total":"Missing total marks",
+        "duplicate-roll-subject":"Duplicate roll + subject"}[f]||f;
+    }).join("; ")];
+}
+function csvCell(v){
+  var s=String(v==null?"":v);
+  return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function evalListCsvText(rows){
+  rows=rows||evalListRows();
+  var lines=[EVAL_HEADERS.map(csvCell).join(",")];
+  rows.forEach(function(r){
+    lines.push(evalRowValues(r).map(csvCell).join(","))});
+  /* UTF-8 BOM so Malayalam opens correctly in Excel / Google Sheets. */
+  return "\uFEFF"+lines.join("\r\n")+"\r\n";
+}
+/* --- minimal offline XLSX (OOXML) writer: stored zip, inline text --- */
+function utf8Bytes(str){
+  if(window.TextEncoder)return new TextEncoder().encode(str);
+  var bin=unescape(encodeURIComponent(str)),out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){
+    CRC_TABLE=[];
+    for(var n=0;n<256;n++){
+      var c=n;
+      for(var k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+      CRC_TABLE[n]=c>>>0;
+    }
+  }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++)
+    crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  /* files: [{name, data:Uint8Array}] — stored (no compression),
+     which every Excel/Sheets reader accepts. */
+  var chunks=[],central=[],offset=0;
+  var now=new Date();
+  var dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|
+    ((Math.floor(now.getSeconds()/2))&31);
+  var dosDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|
+    (((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  function u16(v){return new Uint8Array([v&255,(v>>8)&255])}
+  function u32(v){return new Uint8Array([v&255,(v>>8)&255,(v>>16)&255,(v>>24)&255])}
+  function push(parts,bytes){parts.push(bytes);return bytes.length}
+  files.forEach(function(f){
+    var nameBytes=utf8Bytes(f.name),crc=crc32(f.data),size=f.data.length;
+    var localOffset=offset;
+    var head=[u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(dosTime),
+      u16(dosDate),u32(crc),u32(size),u32(size),u16(nameBytes.length),u16(0)];
+    head.forEach(function(h){offset+=push(chunks,h)});
+    offset+=push(chunks,nameBytes);
+    offset+=push(chunks,f.data);
+    var cen=[u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(dosTime),
+      u16(dosDate),u32(crc),u32(size),u32(size),u16(nameBytes.length),
+      u16(0),u16(0),u16(0),u16(0),u32(0),u32(localOffset)];
+    cen.forEach(function(h){central.push(h)});
+    central.push(nameBytes);
+  });
+  var centralSize=central.reduce(function(n,c){return n+c.length},0);
+  var end=[u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(centralSize),u32(offset),u16(0)];
+  var all=chunks.concat(central,end);
+  var total=all.reduce(function(n,c){return n+c.length},0);
+  var out=new Uint8Array(total),pos=0;
+  all.forEach(function(c){out.set(c,pos);pos+=c.length});
+  return out;
+}
+function xmlEsc(s){
+  return String(s==null?"":s)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+function colName(i){
+  var s="";i++;
+  while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}
+  return s;
+}
+function buildEvalListXlsxBytes(rows){
+  rows=rows||evalListRows();
+  var widths=[12,24,14,34,10,10,8,18,12,13,44,30];
+  var sheetRows=[];
+  function rowXml(rIdx,values,isHeader){
+    var cells=values.map(function(v,cIdx){
+      var ref=colName(cIdx)+rIdx;
+      if(v===""||v==null)return '<c r="'+ref+'"/>';
+      if(!isHeader&&typeof v==="number"){
+        /* % column stored as a fraction with a percent format. */
+        if(cIdx===6)return '<c r="'+ref+'" s="2"><v>'+(v/100)+"</v></c>";
+        return '<c r="'+ref+'"><v>'+v+"</v></c>";
+      }
+      return '<c r="'+ref+'"'+(isHeader?' s="1"':'')+
+        ' t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(v)+"</t></is></c>";
+    }).join("");
+    return '<row r="'+rIdx+'">'+cells+"</row>";
+  }
+  sheetRows.push(rowXml(1,EVAL_HEADERS,true));
+  rows.forEach(function(r,i){sheetRows.push(rowXml(i+2,evalRowValues(r),false))});
+  var lastRef=colName(EVAL_HEADERS.length-1)+(rows.length+1);
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<sheetViews><sheetView workbookViewId="0">'+
+    '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'+
+    "</sheetView></sheetViews>"+
+    "<cols>"+widths.map(function(w,i){
+      return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';
+    }).join("")+"</cols>"+
+    "<sheetData>"+sheetRows.join("")+"</sheetData>"+
+    '<autoFilter ref="A1:'+lastRef+'"/></worksheet>';
+  var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="0%"/></numFmts>'+
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'+
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="3"><fill><patternFill patternType="none"/></fill>'+
+    '<fill><patternFill patternType="gray125"/></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/>'+
+    "<bgColor rgb=\"FF0F766E\"/></patternFill></fill></fills>"+
+    '<borders count="1"><border/></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'+
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'+
+    "</cellXfs>"+
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'+
+    "</styleSheet>";
+  var workbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="Evaluation list" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
+    "</Types>";
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
+    "</Relationships>";
+  var wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'+
+    "</Relationships>";
+  return zipStore([
+    {name:"[Content_Types].xml",data:utf8Bytes(contentTypes)},
+    {name:"_rels/.rels",data:utf8Bytes(rels)},
+    {name:"xl/workbook.xml",data:utf8Bytes(workbook)},
+    {name:"xl/_rels/workbook.xml.rels",data:utf8Bytes(wbRels)},
+    {name:"xl/styles.xml",data:utf8Bytes(styles)},
+    {name:"xl/worksheets/sheet1.xml",data:utf8Bytes(sheet)}
+  ]);
+}
+function evalBridge(){
+  var cands=[window.AssignmentCheckerNative,window.AndroidBridge,
+    window.AssignmentCheckerNativeImport];
+  for(var i=0;i<cands.length;i++)
+    if(cands[i]&&(typeof cands[i].saveFile==="function"||
+       typeof cands[i].shareFile==="function"))return cands[i];
+  return null;
+}
+function evalListFilename(ext){
+  var d=new Date();
+  var pad=function(n){return (n<10?"0":"")+n};
+  return "evaluation-list-"+d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+
+    pad(d.getDate())+"."+ext;
+}
+function exportEvalList(format,mode){
+  var rows=evalListRows();
+  var isXlsx=format==="xlsx";
+  var name=evalListFilename(isXlsx?"xlsx":"csv");
+  var mime=isXlsx?
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+    "text/csv;charset=utf-8";
+  var blob=isXlsx?new Blob([buildEvalListXlsxBytes(rows)],{type:mime}):
+    new Blob([evalListCsvText(rows)],{type:mime});
+  var bridge=evalBridge();
+  function doneSaved(){
+    toast(L("Saved "+name+" — check Download/AssignmentChecker",
+      name+" സൂക്ഷിച്ചു — Download/AssignmentChecker പരിശോധിക്കുക"));
+  }
+  if(mode==="share"&&bridge&&typeof bridge.shareFile==="function"){
+    blobToBase64(blob).then(function(b64){
+      bridge.shareFile(name,b64,mime);
+      toast(L("Share sheet opened ✓","പങ്കിടാൻ തുറന്നു ✓"));
+    });
+    return;
+  }
+  if(mode!=="share"&&bridge&&typeof bridge.saveFile==="function"){
+    blobToBase64(blob).then(function(b64){
+      bridge.saveFile(name,b64,mime);doneSaved();
+    });
+    return;
+  }
+  if(mode==="share"){
+    var file=null;
+    try{file=new File([blob],name,{type:mime})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:name}).then(function(){
+        toast(L("Shared ✓","പങ്കിട്ടു ✓"));
+      }).catch(function(e){
+        if(e&&e.name!=="AbortError")downloadEvalBlob(blob,name);
+      });
+      return;
+    }
+  }
+  downloadEvalBlob(blob,name);
+}
+function downloadEvalBlob(blob,name){
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement("a");link.href=url;link.download=name;
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},4000);
+  toast(L("Downloaded "+name,name+" ഡൗൺലോഡ് ചെയ്തു"));
+}
+function openEvalList(){
+  renderEvalList();
+  openSheet("evalListSheet");
+}
+function renderEvalList(){
+  var body=$("evalListBody");if(!body)return;
+  var ml=uiLang==="ml";
+  $("evalListTitle").textContent="📋 "+(ml?
+    "മാർക്ക് / മൂല്യനിർണയ പട്ടിക":"Marks / evaluation list");
+  var rows=evalListRows();
+  var done=rows.filter(function(r){return r.status==="checked"}).length;
+  var attention=rows.filter(function(r){return r.flags.length}).length;
+  var bridge=evalBridge();
+  var canShare=!!(bridge&&typeof bridge.shareFile==="function")||
+    !!(navigator.canShare&&window.File);
+  var html='<p class="evalsummary">'+
+    (ml?"ആകെ ":"")+rows.length+(ml?" അസൈൻമെന്റ് · ":" assignments · ")+
+    done+(ml?" മൂല്യനിർണയം കഴിഞ്ഞു · ":" evaluation done · ")+
+    attention+(ml?" ശ്രദ്ധിക്കേണ്ടവ":" need attention")+"<br>"+
+    (ml?"റോൾ നമ്പർ, പിന്നെ പേര് എന്ന ക്രമത്തിൽ. തുറക്കാൻ ഒരു വരി തൊടുക.":
+        "Sorted by roll number, then name. Tap a row to open it.")+"</p>"+
+    '<div class="evallistbtns">'+
+    '<button type="button" class="btn primary" id="evalXlsxBtn">⬇ Excel (.xlsx)</button>'+
+    '<button type="button" class="btn" id="evalCsvBtn">⬇ CSV (Google Sheets)</button>'+
+    (canShare?'<button type="button" class="btn" id="evalShareBtn">↗ '+
+      (ml?"Excel പങ്കിടുക":"Share Excel")+"</button>":"")+"</div>"+
+    '<p class="hint" style="margin:0 2px 12px">'+
+    (bridge?
+      (ml?"Android-ൽ ഫയൽ Download/AssignmentChecker-ൽ സൂക്ഷിക്കും.":
+          "On Android the file is saved to Download/AssignmentChecker."):
+      (ml?"CSV Google Sheets-ൽ തുറക്കാം; Excel ഫയൽ ഇന്റർനെറ്റ് ഇല്ലാതെ തന്നെ ഉണ്ടാക്കും.":
+          "CSV opens in Google Sheets; the Excel file is generated offline in the app."))+
+    "</p>";
+  if(!rows.length){
+    html+='<div class="driveempty"><span class="big" aria-hidden="true">📋</span>'+
+      (ml?"ഇതുവരെ അസൈൻമെന്റുകളില്ല.":"No assignments yet.")+"</div>";
+  }else{
+    var heads=ml?["റോൾ","വിദ്യാർത്ഥി","ക്ലാസ്","വിഷയം/തലക്കെട്ട്","മാർക്ക്","%","നില","അഭിപ്രായങ്ങൾ"]:
+      ["Roll","Student","Class","Subject/Title","Marks","%","Status","Comments"];
+    html+='<div class="evalhead" aria-hidden="true">'+heads.map(function(h){
+      return "<span>"+esc(h)+"</span>"}).join("")+"</div>";
+    html+=rows.map(function(r){
+      var marks=(r.marks==null?"—":r.marks)+" / "+(r.total==null?"—":r.total);
+      var pct=r.pct==null?"—":Math.round(r.pct)+"%";
+      return '<button type="button" class="evalrow" data-eval-open="'+esc(r.id)+'" '+
+        'aria-label="'+esc((r.student||"")+" "+(r.rollNo?rollLabelText(r.rollNo):"")+" "+marks)+'">'+
+        '<span class="er-roll'+(r.rollNo?"":" missing")+'">'+
+          esc(r.rollNo?rollLabelText(r.rollNo):"—")+"</span>"+
+        '<span class="er-student'+(r.student?"":" missing")+'">'+
+          esc(r.student||(ml?"പേരില്ല":"No name"))+"</span>"+
+        '<span class="er-meta"><span>'+esc(r.course||"—")+"</span>"+
+        "<span>"+esc(r.subjectTitle||"—")+"</span></span>"+
+        '<span class="er-marks">'+esc(marks)+"</span>"+
+        '<span class="er-marks">'+esc(pct)+"</span>"+
+        '<span><span class="pill '+esc(r.status)+'">'+
+          esc(statusLabel(r.status))+"</span></span>"+
+        "<span>💬 "+r.comments+"</span>"+
+        (r.flags.length?'<span class="er-flags">'+r.flags.map(function(f){
+          return '<span class="flagchip'+
+            (f==="duplicate-roll-subject"?" dup":"")+'">'+
+            esc(evalFlagLabel(f))+"</span>"}).join("")+"</span>":"")+
+        "</button>";
+    }).join("");
+  }
+  body.innerHTML=html;
+  $("evalXlsxBtn").onclick=function(){exportEvalList("xlsx","save")};
+  $("evalCsvBtn").onclick=function(){exportEvalList("csv","save")};
+  var shareBtn=$("evalShareBtn");
+  if(shareBtn)shareBtn.onclick=function(){exportEvalList("xlsx","share")};
+  body.querySelectorAll("[data-eval-open]").forEach(function(btn){
+    btn.onclick=function(){
+      closeSheets();openAssignment(btn.getAttribute("data-eval-open"))};
+  });
+}
+
 /* ---------------- summary text ---------------- */
 function translationName(a){
   return a.translation.indexOf("Other")===0?(a.translationOther||"Other"):a.translation;
@@ -3640,6 +4573,7 @@ function translationName(a){
 function summaryText(includeAI){
   var a=cur(),t=displayTotals(),lines=[];
   lines.push((a.title||"Assignment")+(a.student?" — "+a.student:""));
+  if(a.rollNo)lines.push("Roll number: "+a.rollNo+" · റോൾ നമ്പർ: "+a.rollNo);
   if(a.course||a.subject)lines.push([a.course,a.subject].filter(Boolean).join(" · "));
   lines.push((a.lang==="ml"?"ഭാഷ: മലയാളം":"Language: English")+" · Bible: "+translationName(a)+" · "+a.date);
   if(isEvalDone(a))lines.push(evalDoneText(a.lang));
@@ -3707,6 +4641,7 @@ function summaryCanvases(){
   text(a.title||(a.lang==="ml"?"അസൈൻമെന്റ്":"Assignment"),52,"700","#16211b",14);
   var meta=[];
   if(a.student)meta.push((a.lang==="ml"?"വിദ്യാർത്ഥി: ":"Student: ")+a.student);
+  if(a.rollNo)meta.push((a.lang==="ml"?"റോൾ നമ്പർ: ":"Roll No: ")+a.rollNo);
   if(a.course)meta.push(a.course);
   if(a.subject)meta.push(a.subject);
   if(a.date)meta.push(a.date);
@@ -3845,7 +4780,7 @@ function commentsCanvases(){
     y+=spaceAfter||0;
   }
   newPage(false);
-  var sub=[a.student,a.title,a.subject].filter(Boolean).join("   ·   ");
+  var sub=[a.student,a.rollNo?rollLabelText(a.rollNo,a.lang):"",a.title,a.subject].filter(Boolean).join("   ·   ");
   if(sub)lines(sub,30,"500","#43534a",M,W-M*2,6);
   var t=displayTotals();
   if((hasSimpleMarks(a)||rubricHasMarks(a))&&(t.got!=="—"||t.max!=="—"))
@@ -3879,6 +4814,15 @@ function commentsCanvases(){
     lines(a.feedback.trim(),32,"400","#16211b",M,W-M*2,6);
   }
   return pages;
+}
+function correctedFilename(a){
+  var parts=[a.student||"student",a.rollNo||"",a.title||"assignment","corrected"]
+    .filter(Boolean);
+  var name=parts.join("-")
+    .replace(/[^\w\u0D00-\u0D7F-]+/g,"-")
+    .replace(/-{2,}/g,"-").replace(/^-+|-+$/g,"");
+  if(name.length>120)name=name.slice(0,120).replace(/-+$/,"");
+  return (name||"student-assignment-corrected")+".pdf";
 }
 function buildCorrectedPdf(){
   var a=cur();
@@ -3917,8 +4861,7 @@ function buildCorrectedPdf(){
       doc.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",
         (pw-c.width*sc)/2,(ph-c.height*sc)/2,c.width*sc,c.height*sc);
     });
-    var name=((a.student||"student")+"-"+(a.title||"assignment")+"-corrected")
-      .replace(/[^\w\u0D00-\u0D7F-]+/g,"-").replace(/^-+|-+$/g,"")+".pdf";
+    var name=correctedFilename(a);
     return{blob:doc.output("blob"),name:name};
   });
 }
@@ -3976,7 +4919,8 @@ function sharePdf(){
     var file=null;
     try{file=new File([out.blob],out.name,{type:"application/pdf"})}catch(e){}
     var a=cur();
-    var shareData={title:(a.title||"Corrected assignment")+(a.student?" — "+a.student:""),
+    var shareData={title:(a.title||"Corrected assignment")+(a.student?" — "+a.student:"")+
+        (a.rollNo?" ("+rollLabelText(a.rollNo)+")":""),
       text:uiLang==="ml"?"തിരുത്തിയ അസൈൻമെന്റ് PDF":"Corrected assignment PDF"};
     if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
       shareData.files=[file];
@@ -4018,13 +4962,20 @@ function updateSimpleLabels(){
   $("markSheetTitle").textContent=ml?"✎ അടയാളം":"✎ Mark";
   $("moreSheetTitle").textContent=ml?"കൂടുതൽ":"More";
   $("moreDeleteText").textContent=ml?"ഈ അസൈൻമെന്റ് ഇല്ലാതാക്കുക":"Delete this assignment";
-  renderEvalDone();renderStudentAutoHint();renderDriveRow();
+  $("evalListBtnText").textContent=ml?"മാർക്ക് / മൂല്യനിർണയ പട്ടിക":"Marks / evaluation list";
+  if($("evalListSheet").classList.contains("open"))renderEvalList();
+  renderEvalDone();renderStudentAutoHint();renderRollAutoHint();
+  renderRescanButtons();renderDriveRow();
+  var libSearchEl=$("libSearch");
+  if(libSearchEl)libSearchEl.placeholder=ml?
+    "🔍 വിദ്യാർത്ഥി / റോൾ നമ്പർ / വിഷയം / തലക്കെട്ട് തിരയുക…":
+    "🔍 Search student / roll number / subject / title…";
   if($("driveSheet").classList.contains("open"))renderDriveSheet();
 }
 function updateReaderHead(){
   var a=cur();if(!a)return;
   $("readerTitle").textContent=a.student||a.title||(uiLang==="ml"?"അസൈൻമെന്റ്":"Assignment");
-  $("readerSub").textContent=[a.student?a.title:"",a.subject,a.course,statusLabel(a.status)]
+  $("readerSub").textContent=[a.student?a.title:"",a.rollNo?rollLabelText(a.rollNo):"",a.subject,a.course,statusLabel(a.status)]
     .filter(Boolean).join(" · ");
 }
 function showChrome(on){
@@ -4074,6 +5025,9 @@ function dismissSheets(){
 function bindSimpleUI(){
   updateSimpleLabels();
   $("homeMenuBtn").onclick=function(){openSheet("homeMenuSheet")};
+  $("evalListBtn").onclick=function(){openEvalList()};
+  $("rescanAllBtn").onclick=function(){rescanAllAssignments()};
+  $("rescanAllMenuBtn").onclick=function(){rescanAllAssignments()};
   $("sheetBackdrop").onclick=dismissSheets;
   $("pinHintCancel").onclick=function(){exitCommentMode()};
   document.querySelectorAll("[data-close-sheet]").forEach(function(b){
@@ -4250,7 +5204,7 @@ function assignmentMetaLine(a){
   var comments=a.pages.reduce(function(n,pg){return n+pg.comments.length},0);
   var marks=(a.marksGot!==""&&a.marksGot!=null)?
     (" · "+a.marksGot+" / "+(a.marksTotal||"—")):"";
-  return statusLabel(a.status)+" · "+
+  return statusLabel(a.status)+(a.rollNo?" · "+rollLabelText(a.rollNo):"")+" · "+
     (a.pages.length?L("Page ","പേജ് ")+Math.min(a.pageIdx+1,a.pages.length)+
       " / "+a.pages.length:L("No pages yet","ഇതുവരെ പേജുകളില്ല"))+
     " · 💬 "+comments+L(" comments"," അഭിപ്രായങ്ങൾ")+marks;
@@ -4478,10 +5432,13 @@ function openCardMenu(id){
   showModal(assignmentName(a),
     '<div class="dupinfo"><span>'+esc(assignmentMetaLine(a))+"</span></div>",[
     {id:"open",label:L("Open","തുറക്കുക"),cls:"primary",focus:true},
+    {id:"rescan",label:"🔍 "+L("Rescan for name & roll number",
+      "പേരിനും റോൾ നമ്പറിനും വീണ്ടും സ്കാൻ ചെയ്യുക")},
     {id:"delete",label:"🗑 "+L("Delete","ഇല്ലാതാക്കുക"),cls:"danger"},
     {id:"cancel",label:L("Cancel","റദ്ദാക്കുക")}
   ]).then(function(choice){
     if(choice==="open")openAssignment(id);
+    else if(choice==="rescan")rescanOneAssignment(a);
     else if(choice==="delete")askDeleteAssignment(id);
   });
 }
@@ -4883,50 +5840,6 @@ function initRest(restored){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);
 else init();
-})();
-</script>
-<script>
-/* Android APK adapter: routes the web app's AssignmentCheckerNative
-   save/share hook through the native AndroidBridge chunked transfer,
-   so Export saves to Download/AssignmentChecker and Share opens the
-   Android share sheet (WhatsApp/email). Email-attachment import is
-   exposed natively as AndroidBridge.getPendingImport() /
-   getPendingImportChunk() / clearPendingImport(), which the page's
-   nativeImportBridge() discovers. No-op in a normal browser. */
-(function(){
-  if(!window.AndroidBridge||!AndroidBridge.isAndroidApp||!AndroidBridge.isAndroidApp())return;
-  function send(name,b64,mime,action){
-    var id=AndroidBridge.beginFile(name,mime||"application/octet-stream");
-    if(!id)throw new Error("native export failed to start");
-    var CH=262144; /* multiple of 4 so each base64 chunk decodes cleanly */
-    for(var i=0;i<b64.length;i+=CH){
-      var r=JSON.parse(AndroidBridge.appendChunk(id,b64.slice(i,i+CH)));
-      if(!r.ok){AndroidBridge.abortFile(id);throw new Error(r.detail||"native export failed");}
-    }
-    var res=JSON.parse(AndroidBridge.finishFile(id,action,"Corrected assignment"));
-    if(!res.ok)throw new Error(res.detail||"native export failed");
-    return res;
-  }
-  window.AssignmentCheckerNative={
-    saveFile:function(name,b64,mime){return send(name,b64,mime,"save");},
-    shareFile:function(name,b64,mime){return send(name,b64,mime,"share");}
-  };
-  document.addEventListener("DOMContentLoaded",function(){
-    var host=document.querySelector("footer")||document.getElementById("homeView");
-    if(!host)return;
-    var wrap=document.createElement("div");
-    wrap.style.cssText="text-align:center;padding:18px 12px 28px;opacity:.75;font-size:13px";
-    var b=document.createElement("button");
-    b.type="button";b.className="btn small";
-    b.textContent="\u27f3 Check for app updates";
-    b.onclick=function(){if(AndroidBridge.checkForUpdates)AndroidBridge.checkForUpdates(true);};
-    wrap.appendChild(b);
-    var v=document.createElement("div");
-    v.style.marginTop="6px";
-    v.textContent="Assignment Checker Android v"+AndroidBridge.getAppVersion();
-    wrap.appendChild(v);
-    host.appendChild(wrap);
-  });
 })();
 </script>
 </body>
